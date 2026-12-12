@@ -71,7 +71,7 @@ svg .b{font-weight:600}
 .mwb{fill:light-dark(#e9e2d6,#3d3833)}.mwl{stroke:light-dark(#a39680,#857a68);stroke-width:1.4}
 .cord,.coda{fill:var(--cc);stroke:var(--acc);stroke-width:1.2}.tas{fill:var(--wd);stroke:var(--ink);stroke-width:.8}
 .anc{stroke:var(--acc);stroke-width:2.4;stroke-linecap:round}.tj{stroke:light-dark(#7f7b74,#a29d94)}
-.zsep{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:6 4;fill:none}.tagc{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}svg .tagt{font-size:12px}svg .ptx{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.zl{font-size:12px}.zsep{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:6 4;fill:none}.tagc{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}svg .tagt{font-size:12px}svg .ptx{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 .leg{margin:8px 0 0;padding-left:0;list-style:none;font-size:14px;line-height:1.45}.leg li{margin:4px 0}.leg b{display:inline-block;min-width:22px;height:22px;line-height:20px;text-align:center;border:1.5px solid var(--ink);border-radius:50%;font-size:12px;margin-right:6px}
 .k-pav{fill:light-dark(#c9a175,#7d5b3a);stroke:var(--ink);stroke-width:.6}
 .k-mas{fill:light-dark(#e2ded6,#4a4843);stroke:var(--ink);stroke-width:.6}
@@ -171,13 +171,13 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 <form id="f" autocomplete="off">
 <fieldset><legend>Geometria e vincoli</legend>
 <label class="w">Forma della pianta<select id="pt"><option value="r">Regolare (rettangolare)</option><option value="t">Trapezoidale, dai vertici</option></select></label>
-<p class="note w trp" style="margin:0">Vertici del filo interno dei muri in metri: 1 = (0; 0) in basso a sinistra, poi 2 in basso a destra, 3 in alto a destra, 4 in alto a sinistra. I travetti sono paralleli all'asse x e le luci si misurano tra gli assi dei muri.</p>
-<label class="trp">Vertice 2, x (m)<input id="v2x" type="number" inputmode="decimal" step="0.05"></label>
-<label class="trp">Vertice 2, y (m)<input id="v2y" type="number" inputmode="decimal" step="0.05"></label>
-<label class="trp">Vertice 3, x (m)<input id="v3x" type="number" inputmode="decimal" step="0.05"></label>
-<label class="trp">Vertice 3, y (m)<input id="v3y" type="number" inputmode="decimal" step="0.05"></label>
-<label class="trp">Vertice 4, x (m)<input id="v4x" type="number" inputmode="decimal" step="0.05"></label>
-<label class="trp">Vertice 4, y (m)<input id="v4y" type="number" inputmode="decimal" step="0.05"></label>
+<p class="note w trp" style="margin:0">Misure del filo interno dei muri, in metri, con il nord in alto. I travetti vanno da ovest a est e appoggiano sui muri ovest (A) ed est (B); le luci si misurano tra gli assi dei muri. Con nord e sud paralleli i muri d'appoggio sono inclinati e le luci variano; con est e ovest paralleli le luci sono uguali, salvo i travetti che finiscono sui muri laterali inclinati.</p>
+<label class="w trp">Lati paralleli<select id="tpar"><option value="ns">Nord e sud</option><option value="eo">Est e ovest</option></select></label>
+<label class="trp">Lato nord, lunghezza (m)<input id="lN" type="number" inputmode="decimal" step="0.05" min="0.5" max="40"></label>
+<label class="trp">Lato sud, lunghezza (m)<input id="lS" type="number" inputmode="decimal" step="0.05" min="0.5" max="40"></label>
+<label class="trp">Lato ovest, larghezza (m)<input id="lW" type="number" inputmode="decimal" step="0.05" min="0.5" max="40"></label>
+<label class="trp">Lato est, larghezza (m)<input id="lE" type="number" inputmode="decimal" step="0.05" min="0.5" max="40"></label>
+<p class="note w trp" style="margin:0" id="tpv"></p>
 <label>Numero di campate<select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
 <label>Larghezza solaio B (m)<input id="B" type="number" inputmode="decimal" step="0.1" min="0.5"></label>
 <label>Vincolo a sinistra<select id="vL"><option value="a">Appoggio</option><option value="i">Incastro</option></select></label>
@@ -193,14 +193,14 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 </fieldset>
 
 <fieldset><legend>Muri perimetrali e cordoli</legend>
-<label>Muro sinistro A, spessore (cm)<input id="mwL" type="number" inputmode="decimal" step="1" min="10" max="100"></label>
-<label>Muro sinistro A<select id="msL"><option value="n">Nuovo</option><option value="e">Esistente</option></select></label>
-<label>Muro destro, spessore (cm)<input id="mwR" type="number" inputmode="decimal" step="1" min="10" max="100"></label>
-<label>Muro destro<select id="msR"><option value="n">Nuovo</option><option value="e">Esistente</option></select></label>
-<label>Muro laterale 1, spessore (cm)<input id="mw1" type="number" inputmode="decimal" step="1" min="10" max="100"></label>
-<label>Muro laterale 1<select id="ms1"><option value="n">Nuovo</option><option value="e">Esistente</option></select></label>
-<label>Muro laterale 2, spessore (cm)<input id="mw2" type="number" inputmode="decimal" step="1" min="10" max="100"></label>
-<label>Muro laterale 2<select id="ms2"><option value="n">Nuovo</option><option value="e">Esistente</option></select></label>
+<label>Muro sinistro A (ovest), spessore (cm)<input id="mwL" type="number" inputmode="decimal" step="1" min="10" max="100"></label>
+<label>Muro sinistro A (ovest)<select id="msL"><option value="n">Nuovo</option><option value="e">Esistente</option></select></label>
+<label>Muro destro (est), spessore (cm)<input id="mwR" type="number" inputmode="decimal" step="1" min="10" max="100"></label>
+<label>Muro destro (est)<select id="msR"><option value="n">Nuovo</option><option value="e">Esistente</option></select></label>
+<label>Muro laterale 1 (sud), spessore (cm)<input id="mw1" type="number" inputmode="decimal" step="1" min="10" max="100"></label>
+<label>Muro laterale 1 (sud)<select id="ms1"><option value="n">Nuovo</option><option value="e">Esistente</option></select></label>
+<label>Muro laterale 2 (nord), spessore (cm)<input id="mw2" type="number" inputmode="decimal" step="1" min="10" max="100"></label>
+<label>Muro laterale 2 (nord)<select id="ms2"><option value="n">Nuovo</option><option value="e">Esistente</option></select></label>
 <label id="mwIl">Muri di spina, spessore (cm)<input id="mwI" type="number" inputmode="decimal" step="1" min="10" max="100"></label>
 <label id="msIl">Muri di spina<select id="msI"><option value="n">Nuovo</option><option value="e">Esistente</option></select></label>
 <label>Passo code di rondine / ancoraggi (cm)<input id="cdr" type="number" inputmode="decimal" step="5" min="50" max="300"></label>
@@ -285,7 +285,7 @@ const KMOD={1:{p:.6,l:.7,m:.8,s:.9},2:{p:.6,l:.7,m:.8,s:.9},3:{p:.5,l:.55,m:.65,
 const DUR={p:'permanente',l:'lunga',m:'media',s:'breve'},DRK={p:0,l:1,m:2,s:3};
 const LIB=[['Pavimento in gres/ceramica',1.5,20,'s'],['Pavimento in parquet',1.5,7,'s'],['Pavimento in pietra/marmo',2,27,'s'],['Massetto sabbia-cemento',5,20,'s'],['Massetto autolivellante',4,22,'s'],['Massetto alleggerito (argilla espansa)',6,8,'s'],['Calcestruzzo cellulare',6,5,'s'],['Isolante EPS',3,.3,'s'],['Isolante XPS',3,.35,'s'],['Lana di roccia',4,1.2,'s'],['Fibra di legno',4,1.6,'s'],['Sughero',3,1.2,'s'],['Guaina / barriera al vapore',.4,12,'s'],['Intonaco calce-cemento',1.5,18,'i'],['Intonaco di gesso',1.5,12,'i'],['Controsoffitto in cartongesso',0,0,'i',.2],['Strato personalizzato',2,10,'s']];
 const mkL=([n,s,g,o,p])=>({n,s,g,o,p:p||0});
-const D={t:'lc',pt:'r',v2x:5,v2y:0,v3x:5.8,v3y:4,v4x:0,v4y:4,n:1,vL:'a',vR:'a',L:5,L2:5,L3:5,L4:5,L5:5,B:4,tr:'0.8',trc:1,trg:0.9,trh:2.7,cat:'A',q:2,cat2:'0',q2:0,prj:'',cmt:'',luo:'',hl:20,s:4,i:50,b0:10,pw:40,pgl:25,cls:'C25/30',c:3,dr:0,cL:0,cR:0,pl:[],mwL:30,msL:'n',mwR:30,msR:'n',mw1:30,ms1:'n',mw2:30,ms2:'n',mwI:30,msI:'n',cdr:100,car:0,mat:'C24',wb:12,wh:22,wi:50,tv:3,cl:1,
+const D={t:'lc',pt:'r',tpar:'ns',lN:5.8,lS:5,lW:4,lE:4.08,n:1,vL:'a',vR:'a',L:5,L2:5,L3:5,L4:5,L5:5,B:4,tr:'0.8',trc:1,trg:0.9,trh:2.7,cat:'A',q:2,cat2:'0',q2:0,prj:'',cmt:'',luo:'',hl:20,s:4,i:50,b0:10,pw:40,pgl:25,cls:'C25/30',c:3,dr:0,cL:0,cR:0,pl:[],mwL:30,msL:'n',mwR:30,msR:'n',mw1:30,ms1:'n',mw2:30,ms2:'n',mwI:30,msI:'n',cdr:100,car:0,mat:'C24',wb:12,wh:22,wi:50,tv:3,cl:1,
  lay:[LIB[0],LIB[3],LIB[7],LIB[5],LIB[13]].map(mkL)};
 const KEY='solai.v1';
 const lw=l=>l.s>0?l.s/100*l.g:(l.p||0);
@@ -303,7 +303,7 @@ function sane(){
  for(const k of['cL','cR'])S[k]=Math.min(3,Math.max(0,+S[k]||0));if(![0,10,15,20,25,30].includes(+S.dr))S.dr=0;S.dr=+S.dr;
  for(const k of['L','R','1','2','I']){S['mw'+k]=Math.min(100,Math.max(10,+S['mw'+k]||30));if(S['ms'+k]!=='e')S['ms'+k]='n'}
  S.b0=Math.min(30,Math.max(6,+S.b0||10));S.pw=Math.min(80,Math.max(20,+S.pw||40));S.pgl=Math.min(50,Math.max(15,+S.pgl||25));S.i=S.b0+S.pw;
- if(S.pt!=='t')S.pt='r';for(const k of['v2x','v2y','v3x','v3y','v4x','v4y'])S[k]=isFinite(+S[k])&&S[k]!==''&&S[k]!==null?Math.min(50,Math.max(-50,+S[k])):D[k];
+ if(S.pt!=='t')S.pt='r';if(S.tpar!=='eo')S.tpar='ns';for(const k of['lN','lS','lW','lE'])S[k]=Math.min(40,Math.max(.5,+S[k]||D[k]));
  for(const k of['prj','cmt','luo'])S[k]=String(S[k]||'').slice(0,120);
  S.cdr=Math.min(300,Math.max(50,+S.cdr||100));S.car=Math.min(6,Math.max(0,+S.car||0));S.trg=Math.max(0,+S.trg||0.9);S.trh=Math.max(0,+S.trh||2.7);
  if(!Array.isArray(S.pl))S.pl=[];S.pl=S.pl.slice(0,8).map(p=>({t:p.t==='Q'?'Q':'G',P:Math.max(0,+p.P||0),x:isFinite(+p.x)?+p.x:0}));
@@ -720,12 +720,22 @@ function pia(r){
 
 /* ---------- pianta trapezoidale ---------- */
 // vertici del filo interno dei muri, in metri, in senso antiorario da 1 = (0,0) in basso a sinistra; travetti paralleli all'asse x
-const TID=['1','B','2','A'],TNM=['Muro inferiore (lato 1–2)','Muro destro (lato 2–3)','Muro superiore (lato 3–4)','Muro sinistro (lato 4–1)'],TK=['1','R','2','L'];
+const TID=['1','B','2','A'],TNM=['Muro sud','Muro est','Muro nord','Muro ovest'],TK=['1','R','2','L'];
+// vertici del filo interno dai quattro lati: con due lati paralleli e le quattro lunghezze il trapezio è determinato
+function trapV(S){const N=+S.lN,Sd=+S.lS,Wl=+S.lW,El=+S.lE,bad=m=>({P:[[0,0],[Sd||1,0],[Sd||1,Wl||1],[0,Wl||1]],err:m});
+ if(S.tpar==='eo'){const c=Wl-El;let b0,d;
+  if(Math.abs(c)<1e-6){if(Math.abs(N-Sd)>.005)return bad('con i lati est e ovest uguali anche nord e sud devono essere uguali');b0=0;d=Sd}
+  else{b0=(c*c-N*N+Sd*Sd)/(2*c);const d2=Sd*Sd-b0*b0;if(d2<.01)return bad('con queste misure il trapezio non si chiude: controlla le lunghezze di nord e sud');d=Math.sqrt(d2)}
+  return{P:[[0,0],[d,b0],[d,b0+El],[0,Wl]],h:d}}
+ const c=Sd-N;let a,h;
+ if(Math.abs(c)<1e-6){if(Math.abs(Wl-El)>.005)return bad('con i lati nord e sud uguali anche est e ovest devono essere uguali');a=0;h=Wl}
+ else{a=(Wl*Wl-El*El+c*c)/(2*c);const h2=Wl*Wl-a*a;if(h2<.01)return bad('con queste misure il trapezio non si chiude: controlla le larghezze di est e ovest');h=Math.sqrt(h2)}
+ return{P:[[0,0],[Sd,0],[a+N,h],[a,h]],h}}
 function trapG(S){
- const P=[[0,0],[+S.v2x,+S.v2y],[+S.v3x,+S.v3y],[+S.v4x,+S.v4y]];
+ const V=trapV(S),P=V.P;
  let A=0;for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4];A+=a[0]*b[1]-b[0]*a[1]}A/=2;
  const cr=i=>{const a=P[i],b=P[(i+1)%4],c=P[(i+2)%4];return(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])};
- const err=!P.flat().every(isFinite)?'coordinate dei vertici non valide':A<.5?'i vertici devono girare in senso antiorario (1 in basso a sinistra, 2 in basso a destra, 3 in alto a destra, 4 in alto a sinistra) e racchiudere almeno 0,5 m²':[0,1,2,3].some(i=>cr(i)<=1e-9)?'la pianta deve essere convessa, senza angoli rientranti':null;
+ const err=V.err||(!P.flat().every(isFinite)?'coordinate dei vertici non valide':A<.5?'la superficie deve essere di almeno 0,5 m²':[0,1,2,3].some(i=>cr(i)<=1e-9)?'la pianta deve essere convessa, senza angoli rientranti':null);
  const T=TK.map(k=>Math.max(.1,(S['mw'+k]||30)/100)),ST=TK.map(k=>S['ms'+k]==='e'?'e':'n');
  // lato e (da P[e] a P[e+1]) spostato verso l'esterno di off; la normale esterna di un poligono antiorario è (dy, −dx)
  const line=(e,off)=>{const a=P[e],b=P[(e+1)%4],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=dy/l,ny=-dx/l;return{a:[a[0]+nx*off,a[1]+ny*off],d:[dx,dy],n:[nx,ny],l}};
@@ -815,12 +825,12 @@ function piaT(r){
  // zone di travetti: separazioni e luci
  g.bands.forEach((bd,j)=>{const t0=bd.tr[0],t1=bd.tr[bd.tr.length-1],ym=(t0.y+t1.y)/2+(bd.tr.length%2&&bd.tr.length>1?g.I/2:0),c=g.cut(ym)||[{x:t0.xa},{x:t0.xb}],xm=(c[0].x+c[1].x)/2;
   if(j>0){const yb=t0.y-g.I/2,cb=g.cut(yb);if(cb)o+=`<line x1="${f1(X(cb[0].x))}" y1="${f1(Y(yb))}" x2="${f1(X(cb[1].x))}" y2="${f1(Y(yb))}" class="zsep"/>`}
-  if(g.bands.length>1||true)o+=T(f1(X(xm)),f1(Y(ym)+4),`${g.bands.length>1?`zona ${j+1}: `:''}L = ${f(bd.L)} m`,'middle','b ptx')});
+  if(g.bands.length>1||true)o+=T(f1(X(xm)),f1(Y(ym)+4),`${g.bands.length>1?`zona ${j+1}: `:''}L = ${f(bd.L)} m`,'middle','b ptx zl')});
  // vertici e muri
- g.P.forEach((p,i)=>{const c=[g.P.reduce((a,q)=>a+q[0],0)/4,g.P.reduce((a,q)=>a+q[1],0)/4],dx=c[0]-p[0],dy=c[1]-p[1],l=Math.hypot(dx,dy)||1;o+=T(f1(X(p[0])+dx/l*14),f1(Y(p[1])-dy/l*14+4),String(i+1),'middle','mu ptx')});
+ o+=`<path d="M${f1(Wd-m+6)},${f1(m+30)} L${f1(Wd-m+6)},${f1(m+6)} M${f1(Wd-m+1)},${f1(m+12)} L${f1(Wd-m+6)},${f1(m+6)} L${f1(Wd-m+11)},${f1(m+12)}" class="ln"/>`+T(f1(Wd-m+6),f1(m+44),'N','middle','b');
  P.W.forEach(w=>{const a=g.P[w.e],b=g.P[(w.e+1)%4],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,d=w.t*k+14,x=X(mx)+w.n[0]*d,y=Y(my)-w.n[1]*d;o+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="10" class="tagc"/>`+T(f1(x),f1(y+4.5),w.id,'middle','b tagt')});
  svg.setAttribute('viewBox',`0 0 ${f1(Wd)} ${f1(H)}`);svg.setAttribute('height',f1(H));svg.innerHTML=o;
- $('#pial').innerHTML=`<li><b>V</b>Vertici del filo interno (m): ${g.P.map((p,i)=>`${i+1} (${f(p[0])}; ${f(p[1])})`).join(' · ')}. Luci tra gli assi dei muri da ${f(g.Lmin)} a ${f(g.Lmax)} m.</li>`+P.W.map(w=>`<li><b>${w.id}</b> ${w.nm}, ${f(w.t*100,0)} cm${w.dir==='y'?', d\'appoggio':', parallelo ai travetti'}: ${wDesc(w,P)}${w.R?`; reazione SLU ${f(w.R,1)} kN/m`:''}.</li>`).join('');
+ $('#pial').innerHTML=`<li><b>V</b>Lati interni: nord ${f(S.lN)}, sud ${f(S.lS)}, ovest ${f(S.lW)}, est ${f(S.lE)} m. Luci tra gli assi dei muri da ${f(g.Lmin)} a ${f(g.Lmax)} m.</li>`+P.W.map(w=>`<li><b>${w.id}</b> ${w.nm}, ${f(w.t*100,0)} cm${w.dir==='y'?', d\'appoggio':', parallelo ai travetti'}: ${wDesc(w,P)}${w.R?`; reazione SLU ${f(w.R,1)} kN/m`:''}.</li>`).join('');
 }
 
 /* ---------- quantità ---------- */
@@ -860,6 +870,7 @@ function render(){
  const r=R0=calc(S),nko=r.C.filter(c=>!c.ok).length,bb=r.ok?null:best(S),lc=r.t==='lc';
  sec(r);ele(r);str(r);if(r.trap){r.P=piantaT(r);piaT(r)}else{r.P=pianta(r);pia(r)}
  $('#g21').textContent=`${f(r.G2a)} kN/m²`;
+ {const V=trapV(S);$('#tpv').textContent=V.err?`Attenzione: ${V.err}.`:`Vertici risultanti (sud-ovest = 0; 0): ${V.P.map((p,i)=>`${['SO','SE','NE','NO'][i]} (${f(p[0])}; ${f(p[1])})`).join(' · ')}; distanza tra i lati paralleli ${f(V.h)} m.`}
  $('#iv').textContent=`Interasse dei travetti i = b₀ + pignatta = ${f(S.b0,0)} + ${f(S.pw,0)} = ${f(S.i,0)} cm`;
  $('#stat').innerHTML=`<span class="pill ${r.ok?'':'no'}">${r.ok?'Tutte le verifiche soddisfatte':`${nko} ${nko>1?'verifiche non soddisfatte':'verifica non soddisfatta'}`}</span>`+
   (bb?`<span>Altezza minima che verifica tutto: <b>${bb.lab}</b></span><button type="button" class="btn p" id="use" data-k="${bb.k}" data-v="${bb.v}">Usa ${bb.lab}</button>`:r.ok?'':'<span class="note">Nessuna altezza standard basta: riduci le luci o cambia vincoli e interasse.</span>');
@@ -885,7 +896,7 @@ function render(){
  $('#qt').innerHTML=r.q.rows.map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
  $('#ck').innerHTML=r.C.map(c=>`<div class="row ${c.ok?'':'no'}"><span class="t">${c.t}</span><span class="e">${c.ok?'OK':'NO'} ${f(c.u*100,0)}%</span><span class="v">${c.v}</span><span class="bar"><i style="width:${Math.min(c.u,1)*100}%"></i></span></div>`).join('');
  const L=[`RELAZIONE DI PREDIMENSIONAMENTO SOLAIO ${lc?'IN LATEROCEMENTO':'IN LEGNO'}`,...[['Progetto',S.prj],['Committente',S.cmt],['Luogo',S.luo]].filter(x=>x[1].trim()).map(([a,v])=>`${a}: ${v.trim()}`),
-  r.trap?`Pianta trapezoidale, vertici interni ${r.trap.P.map((p,i)=>`${i+1} (${f(p[0])}; ${f(p[1])})`).join(', ')} m; luci da ${f(r.trap.Lmin)} a ${f(r.trap.Lmax)} m in ${r.trap.bands.length} zone; vincoli: ${S.vL==='i'?'incastro':'appoggio'} / ${S.vR==='i'?'incastro':'appoggio'}.`:`${r.n>1?`${r.n} campate continue: ${r.Ls.map(l=>f(l)).join(' + ')} m`:`Luce ${f(r.Ls[0])} m`}${r.md.cL?`; sbalzo sinistro ${f(r.md.cL)} m`:''}${r.md.cR?`; sbalzo destro ${f(r.md.cR)} m`:''}; vincoli estremi: ${S.vL==='i'?'incastro':'appoggio'} / ${S.vR==='i'?'incastro':'appoggio'}.`,
+  r.trap?`Pianta trapezoidale (filo interno): nord ${f(S.lN)} m, sud ${f(S.lS)} m, ovest ${f(S.lW)} m, est ${f(S.lE)} m, lati paralleli ${S.tpar==='eo'?'est e ovest':'nord e sud'}; luci da ${f(r.trap.Lmin)} a ${f(r.trap.Lmax)} m in ${r.trap.bands.length} zone; vincoli: ${S.vL==='i'?'incastro':'appoggio'} / ${S.vR==='i'?'incastro':'appoggio'}.`:`${r.n>1?`${r.n} campate continue: ${r.Ls.map(l=>f(l)).join(' + ')} m`:`Luce ${f(r.Ls[0])} m`}${r.md.cL?`; sbalzo sinistro ${f(r.md.cL)} m`:''}${r.md.cR?`; sbalzo destro ${f(r.md.cR)} m`:''}; vincoli estremi: ${S.vL==='i'?'incastro':'appoggio'} / ${S.vR==='i'?'incastro':'appoggio'}.`,
   lc?`Sezione: pignatta ${S.hl} cm + soletta ${f(S.s,1)} cm = ${r.h} cm; travetti ${f(S.b0,0)} cm, pignatte ${f(S.pw,0)}×${f(S.pgl,0)} cm, interasse ${f(S.i,0)} cm; ${S.cls}, B450C.`:`Sezione: travi ${f(S.wb,0)}×${S.wh} cm ${S.mat} ogni ${S.wi} cm; tavolato ${f(S.tv,1)} cm; classe di servizio ${S.cl}.`,
   '','ANALISI DEI CARICHI',...loadTxt(r).map(x=>'- '+x),
   '','VERIFICHE',...r.C.map(c=>`${c.ok?'[OK]':'[NO]'} ${c.t}: ${c.v}  (${f(c.u*100,0)}%)`),
@@ -1097,8 +1108,8 @@ function relaz(r){
  P(`Schema di calcolo: ${geo}. Le luci sono misurate tra gli assi degli appoggi.`);
  if(r.trap){const g=r.trap,gv=g.gv;
   h2('Pianta trapezoidale e zone di travetti');
-  P('La pianta è assegnata con i vertici del filo interno dei muri; gli assi dei muri si ottengono spostando ogni lato verso l\'esterno di metà del suo spessore. I travetti sono paralleli all\'asse x e la luce di ognuno è misurata tra gli assi dei muri su cui appoggia, con lo spessore del muro misurato lungo il travetto.');
-  TB(['Vertice','x interno [m]','y interno [m]','x asse [m]','y asse [m]'],g.P.map((p,i)=>[String(i+1),f(p[0]),f(p[1]),f(g.Pax[i][0]),f(g.Pax[i][1])]),'crrrr');
+  P(`La pianta è assegnata con le misure del filo interno dei muri: nord ${f(S.lN)} m, sud ${f(S.lS)} m, ovest ${f(S.lW)} m, est ${f(S.lE)} m, con i lati ${S.tpar==='eo'?'est e ovest':'nord e sud'} paralleli. Da queste si ricavano i vertici, con l\'origine nell\'angolo sud-ovest;`+' gli assi dei muri si ottengono spostando ogni lato verso l\'esterno di metà del suo spessore. I travetti sono paralleli all\'asse x e la luce di ognuno è misurata tra gli assi dei muri su cui appoggia, con lo spessore del muro misurato lungo il travetto.');
+  TB(['Vertice','x interno [m]','y interno [m]','x asse [m]','y asse [m]'],g.P.map((p,i)=>[['Sud-ovest','Sud-est','Nord-est','Nord-ovest'][i],f(p[0]),f(p[1]),f(g.Pax[i][0]),f(g.Pax[i][1])]),'crrrr');
   P(`I travetti sono raggruppati in zone in cui la luce varia al massimo di 50 cm; ogni zona è calcolata con la sua luce massima, a favore di sicurezza. Le verifiche riportate di seguito si riferiscono alla zona più sfavorita, la zona ${gv.j+1} con L = ${f(gv.L)} m; la tabella riassume tutte le zone.`);
   TB(['Zona',lc?'Travetti':'Travi','Luci [m]','L di calcolo [m]',lc?'Inferiori':'Sezione',lc?'Superiori sx / dx':'Freccia',lc?'Fascia piena [cm]':'','Esito'].filter(Boolean),g.bands.map(bd=>{const q=bd.r,sp=q.sups;return[String(bd.j+1),String(bd.tr.length),`${f(bd.Ln)}–${f(bd.Lx)}`,f(bd.L),...(lc?[bs(q.spans[0].bp),`${bs(sp[0].bn)} / ${bs(sp[1].bn)}`,`${f(sp[0].R.a*100,0)} / ${f(sp[1].L.a*100,0)}`]:[`${f(S.wb,0)}×${S.wh}`,`L/${f(q.rat,0)}`]),ok(Math.max(...q.C.map(c=>c.u)))]}),lc?'ccrrllrc':'ccrrllc');}
  FG(figSchema(r),`schema statico con i carichi per ${el}: q_d di progetto allo SLU e q_{qp} quasi permanente${md.pl.length?'; in rosso i carichi lineari trasversali, come forze concentrate P':''}`);
@@ -1413,7 +1424,7 @@ function dxf(r){
   tx(0,Yp(ymx)+te*1.5,te*1.2,'PIANTA DELLE CARPENTERIE - pianta trapezoidale, vertici del filo interno in m, luci tra gli assi dei muri');
   PP.sh.forEach(q=>{const a=q.p;if(q.t==='poly')a.forEach((u,j)=>{const z=a[(j+1)%a.length];ln(X(u[0]),Yp(u[1]),X(z[0]),Yp(z[1]),q.L)});
    else if(q.w){const h=q.w/2;ln(X(a[0][0]),Yp(a[0][1]-h),X(a[1][0]),Yp(a[1][1]-h),q.L);ln(X(a[0][0]),Yp(a[0][1]+h),X(a[1][0]),Yp(a[1][1]+h),q.L)}else ln(X(a[0][0]),Yp(a[0][1]),X(a[1][0]),Yp(a[1][1]),q.L)});
-  g.P.forEach((u,i)=>tx(X(u[0]),Yp(u[1])+te*.3,te*.7,`${i+1} (${f(u[0])}; ${f(u[1])})`,1));
+  g.P.forEach((u,i)=>tx(X(u[0]),Yp(u[1])+te*.3,te*.7,`${['SO','SE','NE','NO'][i]} (${f(u[0])}; ${f(u[1])})`,1));
   g.bands.forEach((bd,j)=>{const t0=bd.tr[0],t1=bd.tr[bd.tr.length-1];tx(X((t0.xa+t0.xb)/2),Yp((t0.y+t1.y)/2+g.I/2),te*.8,`zona ${j+1}: L = ${f(bd.L)} m`,1)});
   PP.W.forEach(w=>{const a=g.P[w.e],b=g.P[(w.e+1)%4];tx(X((a[0]+b[0])/2+w.n[0]*(w.t+.4)),Yp((a[1]+b[1])/2+w.n[1]*(w.t+.4)),te,w.id,1)});
   let yl=Yp(Math.min(...yo))-te*2.5;PP.W.forEach(w=>{tx(0,yl,te*.7,`${w.id} - ${w.nm}, ${f(w.t*100,0)} cm: ${wDesc(w,PP)}`);yl-=te*1.1})}
@@ -1631,7 +1642,7 @@ function drawPls(){
 function fill(){for(const k of SIMPLE){const el=document.getElementById(k);if(el)el.value=S[k]}drawLays();drawPls();vis()}
 function read(){
  for(const k of SIMPLE){const el=document.getElementById(k);if(!el)continue;
-  if(typeof D[k]==='number'){const v=parseFloat(String(el.value).replace(',','.'));S[k]=isFinite(v)&&(v>0||(['q','q2','trc','cL','cR','dr','car'].includes(k)&&v===0)||/^v\d[xy]$/.test(k))?(/^v\d[xy]$/.test(k)?Math.min(50,Math.max(-50,v)):v):D[k]}else S[k]=el.value}
+  if(typeof D[k]==='number'){const v=parseFloat(String(el.value).replace(',','.'));S[k]=isFinite(v)&&(v>0||(['q','q2','trc','cL','cR','dr','car'].includes(k)&&v===0))?v:D[k]}else S[k]=el.value}
  for(const k of['L','L2','L3','L4','L5'])S[k]=Math.min(Math.max(S[k],1),12);for(const k of['cL','cR'])S[k]=Math.min(S[k],3);for(const k of['mwL','mwR','mw1','mw2','mwI'])S[k]=Math.min(Math.max(S[k],10),100);S.cdr=Math.min(Math.max(S.cdr,50),300);S.car=Math.min(S.car,6);S.b0=Math.min(Math.max(S.b0,6),30);S.pw=Math.min(Math.max(S.pw,20),80);S.pgl=Math.min(Math.max(S.pgl,15),50);S.i=S.b0+S.pw;S.n=Math.round(S.n);
 }
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
