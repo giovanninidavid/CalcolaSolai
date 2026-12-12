@@ -53,6 +53,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .hide{display:none!important}
 .card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg)}
 svg{display:block;width:100%}
+.v3b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.v3b .btn{min-height:40px;padding:0 14px}.v3t{display:flex;align-items:center;gap:6px;font-size:15px}
 svg text{font:13px "IBM Plex Sans",system-ui,sans-serif;fill:var(--ink)}
 svg .b{font-weight:600}
 .cc{fill:var(--cc);stroke:var(--ink);stroke-width:1}
@@ -170,6 +171,14 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 <h2 id="h-pia" style="margin-top:18px">Pianta delle carpenterie e muri</h2>
 <svg id="pia" role="img" aria-label="Pianta delle carpenterie con muri, cordoli e code di rondine"></svg>
 <ul id="pial" class="leg"></ul>
+<div id="ttx" class="hide">
+<h2 style="margin-top:18px">Vista 3D</h2>
+<div class="v3b"><button type="button" class="btn" data-v3="l" aria-label="Ruota a sinistra">↺</button><button type="button" class="btn" data-v3="r" aria-label="Ruota a destra">↻</button><button type="button" class="btn" data-v3="u">Dall'alto</button><button type="button" class="btn" data-v3="d">Di lato</button><button type="button" class="btn" data-v3="0">Vista iniziale</button><label class="v3t"><input type="checkbox" id="v3tv"> Tavolato</label></div>
+<canvas id="t3d" role="img" aria-label="Vista 3D del tetto" style="width:100%;display:block;touch-action:pan-y;cursor:grab"></canvas>
+<p class="note">Trascina in orizzontale per ruotare il modello.</p>
+<h2 style="margin-top:18px">Distinta degli elementi</h2>
+<div class="rel"><div class="tw" id="tdist"></div></div>
+</div>
 <div class="status" id="stat"></div>
 <div class="exp"><button type="button" class="btn p" id="x-pdf">Esporta PDF</button><button type="button" class="btn" id="x-dxf">DXF</button><button type="button" class="btn" id="x-ifc">IFC</button><label class="btn" for="imp" id="impl">Importa IFC</label><input id="imp" type="file" class="hide"></div>
 <p class="note" id="msg" role="status">In Claude, DXF e IFC si salvano dentro un file .zip: su iPhone l'app File lo apre con un tocco.</p>
@@ -478,8 +487,8 @@ function ttCalc(T){
 function ttSec(r,svg=$('#sec')){
  const T=r.T,g=r.g,L=r.L,a=r.a,lw=T.lw,W0=svg.clientWidth||600,nar=W0<520,tw=.3,tvv=T.tv/100/g.c,tp=.1/g.c,zt=y=>g.zu(Math.min(y,L))+T.th/100/g.c;
  const yy=y=>y<=L?y:lw-y,zr=y=>g.zu(yy(y)),top=Math.max(zt(L)+tvv+tp,g.zct);
- const xmin=-a-.35,xmax=lw+a+.35,zmin=-.55,zmax=top+(r.qs>0?1.25:.45);
- const pl=nar?10:16,pr=nar?10:16,k=(W0-pl-pr)/(xmax-xmin),pt=nar?14:18,pb=nar?104:86;
+ const xmin=-a-.35,xmax=lw+a+(nar?.95:.8),zmin=-.55,zmax=top+(r.qs>0?1.25:.55);
+ const pl=nar?10:16,pr=nar?6:16,k=(W0-pl-pr)/(xmax-xmin),pt=nar?14:18,pb=nar?132:116;
  const X=x=>pl+(x-xmin)*k,Z=z=>pt+(zmax-z)*k,H=Z(zmin)+pb;
  const poly=(pts,cl)=>`<polygon points="${pts.map(([x,z])=>`${X(x).toFixed(1)},${Z(z).toFixed(1)}`).join(' ')}" class="${cl}"/>`;
  const RR=(x1,z1,x2,z2,cl)=>poly([[x1,z1],[x2,z1],[x2,z2],[x1,z2]],cl);
@@ -502,9 +511,24 @@ function ttSec(r,svg=$('#sec')){
  // quote
  const zq=zmin-.05,dm=(x1,x2,z,s)=>`<line x1="${X(x1)}" y1="${Z(z)}" x2="${X(x2)}" y2="${Z(z)}" class="dm"/><line x1="${X(x1)}" y1="${Z(z)-4}" x2="${X(x1)}" y2="${Z(z)+4}" class="dm"/><line x1="${X(x2)}" y1="${Z(z)-4}" x2="${X(x2)}" y2="${Z(z)+4}" class="dm"/><text x="${(X(x1)+X(x2))/2}" y="${Z(z)+15}" text-anchor="middle" class="b">${s}</text>`;
  o+=dm(0,lw/2,zq,`${f(L)}`)+dm(lw/2,lw,zq,`${f(L)}`);if(a>0)o+=dm(-a,0,zq,`${f(a)}`)+dm(lw,lw+a,zq,`${f(a)}`);
- o+=T_(lw/2,top+.08,`+${f(g.zct)} m`,'text-anchor="middle" class="b ptx"');
- const ls=[`${f(lw)} m tra gli assi delle banchine · pendenza ${f(g.p,0)}% (${f(g.deg,1)}°)`,`Travetti ${T.tb}×${T.th} ${ML(T.tm,T.tb)} ogni ${T.ti} cm · tavolato ${f(T.tv,1)} cm`,`Colmo ${T.cb}×${T.ch} ${ML(T.cm,T.cb)}, estradosso +${f(g.zct)} m dall'imposta · banchine ${T.bb}×${T.bh}`];
- const lines=nar?[`Luce ${f(lw)} m · pendenza ${f(g.p,0)}% (${f(g.deg,1)}°)`,ls[1],`Colmo ${T.cb}×${T.ch} ${ML(T.cm,T.cb)}, estradosso +${f(g.zct)} m`,`Banchine ${T.bb}×${T.bh} · quote dall'imposta`]:ls;
+ // quota allineata lungo la falda sinistra: lunghezza del travetto
+ {const d=T.th/100/g.c,off=.28,nx=-g.sn*off,nz=g.c*off,A=[-a+nx,g.zu(-a)+d+tvv+tp+nz],B=[L+nx,g.zu(L)+d+tvv+tp+nz],tk=.07;
+  o+=`<line x1="${X(A[0])}" y1="${Z(A[1])}" x2="${X(B[0])}" y2="${Z(B[1])}" class="dm"/>`;
+  for(const P of[A,B])o+=`<line x1="${X(P[0]-g.sn*tk)}" y1="${Z(P[1]+g.c*tk)}" x2="${X(P[0]+g.sn*tk)}" y2="${Z(P[1]-g.c*tk)}" class="dm"/>`;
+  const M=[(A[0]+B[0])/2,(A[1]+B[1])/2];o+=`<text x="${X(M[0])}" y="${Z(M[1])-5}" text-anchor="middle" class="b ptx" transform="rotate(${-g.deg} ${X(M[0])} ${Z(M[1])-5})" ${nar?'font-size="12"':''}>travetto ${f(r.Q.Lr)} m</text>`}
+ // quote verticali sul lato destro, dal piano d'imposta
+ {const xv=lw+a+.2,lv=(z1,z2,s_)=>{const ym=(Z(z1)+Z(z2))/2;return `<line x1="${X(xv)}" y1="${Z(z1)}" x2="${X(xv)}" y2="${Z(z2)}" class="dm"/><line x1="${X(xv)-4}" y1="${Z(z2)}" x2="${X(xv)+4}" y2="${Z(z2)}" class="dm"/><text x="${X(xv)+13}" y="${ym}" text-anchor="middle" class="ptx" font-size="12" transform="rotate(-90 ${X(xv)+13} ${ym})">${s_}</text>`};
+  o+=`<line x1="${X(xv)-4}" y1="${Z(0)}" x2="${X(xv)+4}" y2="${Z(0)}" class="dm"/>`+lv(0,g.zct,`+${f(g.zct)} colmo`)+`<line x1="${X(lw+g.bb/2)}" y1="${Z(0)}" x2="${X(xv)}" y2="${Z(0)}" class="dm" stroke-dasharray="3 3"/><line x1="${X(lw/2+g.cb/2)}" y1="${Z(g.zct)}" x2="${X(xv)}" y2="${Z(g.zct)}" class="dm" stroke-dasharray="3 3"/>`}
+ // etichette numerate con richiamo
+ const tag=(n,x,z,xt,zt)=>`<line x1="${X(x)}" y1="${Z(z)}" x2="${X(xt)}" y2="${Z(zt)}" class="dm"/><circle cx="${X(x)}" cy="${Z(z)}" r="2.5" class="st"/><circle cx="${X(xt)}" cy="${Z(zt)}" r="9" class="tagc"/><text x="${X(xt)}" y="${Z(zt)+4}" text-anchor="middle" class="tagt b">${n}</text>`;
+ const d_=T.th/100/g.c,yt=L*.45,ys=lw-L*.45;
+ o+=tag(1,yt,g.zu(yt)+d_/2,yt+.1,g.zu(yt)-.45)+tag(2,lw/2,g.zct-T.ch/200,lw/2+.55,g.zct-T.ch/100-.3)+tag(3,0,g.bh/2,.5,-.3)+tag(4,ys,g.zu(L*.45)+d_+tvv/2,ys+.25,g.zu(L*.45)+d_+tvv+tp+.4);
+ const Q=r.Q,lm=(k_,h_)=>WT[k_].k==='g'?` (${h_/4} lamelle)`:'';
+ const lines=[nar?`Luce ${f(lw)} m · pendenza ${f(g.p,0)}% (${f(g.deg,1)}°)`:`Distanza tra le banchine ${f(lw)} m · pendenza ${f(g.p,0)}% (${f(g.deg,1)}°) · quote in m dall'imposta`,
+  `① Travetti ${T.tb}×${T.th} ${ML(T.tm,T.tb)}${lm(T.tm,T.th)} ogni ${T.ti} cm · ${2*Q.nr} pz da ${f(Q.Lr)} m`,
+  `② Colmo ${T.cb}×${T.ch} ${ML(T.cm,T.cb)}${lm(T.cm,T.ch)} · lungo ${f(Q.Lt)} m`,
+  `③ Banchine ${T.bb}×${T.bh} ${ML(T.tm,T.bb)}${lm(T.tm,T.bh)} · 2 pz da ${f(Q.Lt)} m`,
+  `④ Tavolato ${f(T.tv,1)} cm, isolamento e ${r.man.n.toLowerCase()}`];
  lines.forEach((t,j)=>{o+=`<text x="${W0/2}" y="${Z(zq)+34+j*17}" text-anchor="middle" class="${j?'':'b'}" ${nar?'font-size="12"':''}>${t}</text>`});
  svg.setAttribute('viewBox',`0 0 ${W0} ${H}`);svg.setAttribute('height',H);svg.innerHTML=o}
 function ttEle(r,svg=$('#ele')){
@@ -522,7 +546,7 @@ function ttEle(r,svg=$('#ele')){
  svg.setAttribute('viewBox',`0 0 ${W0} ${H}`);svg.setAttribute('height',H);svg.innerHTML=o}
 function ttPia(r,svg=$('#pia')){
  const T=r.T,a=r.a,lw=T.lw,lb=T.lb,sl=T.sl,W0=svg.clientWidth||600,nar=W0<520,tw=.3,i=r.i;
- const xmin=-sl-.4,xmax=lb+sl+.4,ymin=-a-.3,ymax=lw+a+.3,pl=nar?26:40,pr=nar?16:24,pt=24,pb=40,k=Math.min((W0-pl-pr)/(xmax-xmin),(nar?380:460)/(ymax-ymin));
+ const xmin=-sl-.4,xmax=lb+sl+.4,ymin=-a-.3,ymax=lw+a+.3,pl=nar?46:58,pr=nar?12:24,pt=24,pb=nar?96:84,k=Math.min((W0-pl-pr)/(xmax-xmin),(nar?380:460)/(ymax-ymin));
  const X=x=>pl+(x-xmin)*k,Y=y=>pt+(ymax-y)*k,H=Y(ymin)+pb,Wd=X(xmax)+pr;
  const RR=(x1,y1,x2,y2,c)=>`<rect x="${X(Math.min(x1,x2))}" y="${Y(Math.max(y1,y2))}" width="${Math.abs(x2-x1)*k}" height="${Math.abs(y2-y1)*k}" class="${c}"/>`;
  let o=RR(-sl,-a,lb+sl,lw+a,'pwd')+`<rect x="${X(-sl)}" y="${Y(lw+a)}" width="${(lb+2*sl)*k}" height="${(lw+2*a)*k}" class="zsep"/>`;
@@ -536,9 +560,75 @@ function ttPia(r,svg=$('#pia')){
  const tx=(x,y,s,ex='')=>`<text x="${X(x)}" y="${Y(y)}" class="ptx tagt" ${ex}>${s}</text>`;
  o+=tx(xa+.2,lw*.3,`falda ${f(r.g.p,0)}%`)+tx(xa+.2,lw*.7,`falda ${f(r.g.p,0)}%`);
  o+=tx(.2-sl,lw/2+.25,`Colmo ${T.cb}×${T.ch} – ${T.nc} ${T.nc>1?'campate':'campata'} da ${f(r.Lc)} m`)+tx(.2-sl,T.bb/200+.2,'Banchina')+tx(.2-sl,lw-T.bb/200-.4,'Banchina');
- o+=`<text x="${(X(0)+X(lb))/2}" y="${Y(ymin)+22}" text-anchor="middle" class="b">${nar?`${f(lb)}${sl>0?` + 2×${f(sl)}`:''} m · ${nr*2} travetti / ${T.ti} cm`:`${f(lb)} m tra i timpani${sl>0?` + sporti ${f(sl)} m`:''} · ${nr*2} travetti a ${T.ti} cm`}</text>`;
+ {const yd=Y(ymin)+16,yd2=yd+26,hd=(x1,x2,y,t)=>`<line x1="${X(x1)}" y1="${y}" x2="${X(x2)}" y2="${y}" class="dm"/><line x1="${X(x1)}" y1="${y-4}" x2="${X(x1)}" y2="${y+4}" class="dm"/><line x1="${X(x2)}" y1="${y-4}" x2="${X(x2)}" y2="${y+4}" class="dm"/><text x="${(X(x1)+X(x2))/2}" y="${y-4}" text-anchor="middle" class="ptx" font-size="12">${t}</text>`;
+  const ch=[...(sl>0?[[-sl,0]]:[]),...Array.from({length:T.nc},(_,j)=>[j*r.Lc,(j+1)*r.Lc]),...(sl>0?[[lb,lb+sl]]:[])];
+  o+=ch.map(([x1,x2])=>hd(x1,x2,yd,f(x2-x1))).join('')+hd(-sl,lb+sl,yd2,`${f(lb+2*sl)} m colmo e banchine`);
+  const xv=X(-sl)-16,vd=(y1,y2,t)=>{const ym=(Y(y1)+Y(y2))/2;return `<line x1="${xv}" y1="${Y(y1)}" x2="${xv}" y2="${Y(y2)}" class="dm"/><line x1="${xv-4}" y1="${Y(y1)}" x2="${xv+4}" y2="${Y(y1)}" class="dm"/><line x1="${xv-4}" y1="${Y(y2)}" x2="${xv+4}" y2="${Y(y2)}" class="dm"/><text x="${xv-5}" y="${ym}" text-anchor="middle" class="ptx" font-size="12" transform="rotate(-90 ${xv-5} ${ym})">${t}</text>`};
+  o+=(a>0?vd(-a,0,f(a)):'')+vd(0,lw/2,f(lw/2))+vd(lw/2,lw,f(lw/2))+(a>0?vd(lw,lw+a,f(a)):'');
+  const x0=-sl+T.tb/200+st,x1=x0+st,yi=lw+a*.5;if(nr>2&&a>.2)o+=`<text x="${(X(x0)+X(x1))/2}" y="${Y(yi)+4}" text-anchor="middle" class="ptx" font-size="11">${T.ti}</text>`;
+  o+=`<text x="${(X(-sl)+X(lb+sl))/2}" y="${yd2+30}" text-anchor="middle" class="b">`;}
+ o+=`${nr*2} travetti ${T.tb}×${T.th} a ${T.ti} cm · colmo in ${T.nc} ${T.nc>1?'campate':'campata'}</text>`;
  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`);svg.setAttribute('height',H);svg.innerHTML=o}
-function ttDraw(r){ttSec(r);ttEle(r);ttPia(r)}
+/* ---- distinta degli elementi ---- */
+function ttParts(r){const T=r.T,Q=r.Q,lm=(k,h)=>WT[k].k==='g'?`, ${h/4} lamelle`:'',mx=k=>WT[k].k==='g'?0:13;
+ const P=[{n:'Travetti (falsi puntoni)',q:2*Q.nr,s:`${T.tb}×${T.th}`,m:ML(T.tm,T.tb)+lm(T.tm,T.th),L:Q.Lr,V:Q.Vt,nt:`${Q.nr} per falda; lunghezza all'intradosso, dalla gronda all'asse del colmo`},
+  {n:'Trave di colmo',q:1,s:`${T.cb}×${T.ch}`,m:ML(T.cm,T.cb)+lm(T.cm,T.ch),L:Q.Lt,V:Q.Vc,nt:`${T.nc} ${T.nc>1?'campate':'campata'} da ${f(r.Lc)} m${T.sl>0?` + sporti di ${f(T.sl)} m`:''}${mx(T.cm)&&Q.Lt>mx(T.cm)?`; oltre ${mx(T.cm)} m va giuntato sugli appoggi`:''}`},
+  {n:'Banchine',q:2,s:`${T.bb}×${T.bh}`,m:ML(T.tm,T.bb)+lm(T.tm,T.bh),L:Q.Lt,V:Q.Vb,nt:T.bm==='c'?'su cordolo continuo':`su appoggi ogni ${f(T.bl)} m`},
+  {n:'Tavolato',q:2,s:`sp. ${f(T.tv,1)}`,m:ML(T.tm,T.tb),L:Q.Lr,V:Q.At*T.tv/100,nt:`${f(Q.At,1)} m² di falda (2 falde da ${f(Q.Lr)} × ${f(Q.Lt)} m)`}];
+ if(T.nc>1)P.push({n:'Appoggi intermedi del colmo',q:T.nc-1,s:'—',m:'pilastri o muri di spina',L:Math.max(0,r.g.zct-T.ch/100),V:0,nt:'altezza dal piano d\'imposta all\'intradosso del colmo'});
+ return P}
+function ttDist(r){const P=ttParts(r);
+ $('#tdist').innerHTML=`<table><thead><tr><th>Pos.</th><th>Elemento</th><th class="r">N.</th><th>Sezione (cm)</th><th class="r">Lungh. (m)</th><th class="r">Vol. (m³)</th></tr></thead><tbody>${P.map((p,j)=>`<tr><td>${j+1}</td><td><b>${p.n}</b><br><span class="note">${p.m} · ${p.nt}</span></td><td class="r">${p.q}</td><td>${p.s}</td><td class="r">${f(p.L)}</td><td class="r">${p.V?f(p.V,2):'—'}</td></tr>`).join('')}<tr><td></td><td><b>Totale legno</b></td><td></td><td></td><td></td><td class="r"><b>${f(P.reduce((t,p)=>t+p.V,0),2)}</b></td></tr></tbody></table>`}
+
+/* ---- vista 3D: solidi, proiezione assonometrica e z-buffer ---- */
+const TT3={az:-.65,el:.5,tv:false};
+function ttSolids(r){const T=r.T,g=r.g,L=r.L,a=r.a,lw=T.lw,lb=T.lb,sl=T.sl,d=T.th/100/g.c,tv=T.tv/100/g.c,zcb=g.zct-T.ch/100,o=[],tw=.3,HW=.5;
+ const YZ=(pts,x0,len,c)=>o.push({k:'yz',pts,a0:x0,len,c}),XY=(pts,z0,h,c)=>o.push({k:'xy',pts,a0:z0,len:h,c});
+ for(const y of[0,lw])XY([[-tw/2,y-tw/2],[lb+tw/2,y-tw/2],[lb+tw/2,y+tw/2],[-tw/2,y+tw/2]],-HW,HW,'mu');
+ const gab=[[-.15,-HW],[lw+.15,-HW],[lw+.15,0],[lw/2,zcb],[-.15,0]];for(const x of[-tw/2,lb-tw/2])YZ(gab,x,tw,'mu');
+ for(let j=1;j<T.nc;j++){const x=r.Lc*j;XY([[x-.15,lw/2-.15],[x+.15,lw/2-.15],[x+.15,lw/2+.15],[x-.15,lw/2+.15]],-HW,zcb+HW,'mu')}
+ for(const y of[0,lw])YZ([[y-g.bb/2,0],[y+g.bb/2,0],[y+g.bb/2,g.bh],[y-g.bb/2,g.bh]],-sl,lb+2*sl,'bn');
+ YZ([[lw/2-g.cb/2,zcb],[lw/2+g.cb/2,zcb],[lw/2+g.cb/2,g.zct],[lw/2-g.cb/2,g.zct]],-sl,lb+2*sl,'co');
+ const nr=r.Q.nr,st=nr>1?(lb+2*sl-T.tb/100)/(nr-1):0;
+ for(const s of[0,1]){const m=y=>s?lw-y:y,u0=g.zu(-a),u1=g.zu(L),rp=[[m(-a),u0],[m(L),u1],[m(L),u1+d],[m(-a),u0+d]],tp=[[m(-a),u0+d],[m(L),u1+d],[m(L),u1+d+tv],[m(-a),u0+d+tv]];
+  for(let j=0;j<nr;j++)YZ(rp,j*st-sl,T.tb/100,'tr');YZ(tp,-sl,lb+2*sl,'tv')}
+ return o}
+const C3={tr:[227,177,111],co:[196,140,80],bn:[176,122,66],tv:[236,214,176],mu:[214,209,201]};
+function tt3d(r){
+ const cv=$('#t3d');if(!cv||cv.closest('.hide'))return;const W=cv.clientWidth||600,H=Math.round(Math.min(W*.66,520)),z=2,w=W*z,h=H*z;
+ cv.width=w;cv.height=h;cv.style.height=H+'px';const cx=cv.getContext('2d');
+ const T=r.T,ca=Math.cos(TT3.az),sa=Math.sin(TT3.az),ce=Math.cos(TT3.el),se=Math.sin(TT3.el),ox=T.lb/2,oy=T.lw/2;
+ const pr=([x,y,zz])=>{x-=ox;y-=oy;const X=x*ca-y*sa,Y=x*sa+y*ca;return[X,-(zz*ce+Y*se),Y*ce-zz*se]};
+ const Lg=[-.35,-.55,.76],F=[];
+ for(const s of ttSolids(r)){if(s.c==='tv'&&!TT3.tv)continue;
+  const P3=s.k==='yz'?(p,t)=>[t,p[0],p[1]]:(p,t)=>[p[0],p[1],t],A=s.pts.map(p=>P3(p,s.a0)),B=s.pts.map(p=>P3(p,s.a0+s.len)),n=A.length;
+  const cen=[0,1,2].map(k=>(A.reduce((t,p)=>t+p[k],0)+B.reduce((t,p)=>t+p[k],0))/(2*n));
+  const fs=[A,[...B].reverse()];for(let j=0;j<n;j++){const k=(j+1)%n;fs.push([A[j],A[k],B[k],B[j]])}
+  for(const fc of fs){let nn=[0,0,0];for(let j=0;j<fc.length;j++){const p=fc[j],q=fc[(j+1)%fc.length];nn[0]+=(p[1]-q[1])*(p[2]+q[2]);nn[1]+=(p[2]-q[2])*(p[0]+q[0]);nn[2]+=(p[0]-q[0])*(p[1]+q[1])}
+   const ln=Math.hypot(...nn);if(ln<1e-12)continue;nn=nn.map(v=>v/ln);const m=[0,1,2].map(k=>fc.reduce((t,p)=>t+p[k],0)/fc.length);
+   if(nn[0]*(m[0]-cen[0])+nn[1]*(m[1]-cen[1])+nn[2]*(m[2]-cen[2])<0)nn=nn.map(v=>-v);
+   const nY=nn[0]*sa+nn[1]*ca,nd=nY*ce-nn[2]*se;if(nd>1e-9)continue;
+   const li=.62+.38*Math.max(0,nn[0]*Lg[0]+nn[1]*Lg[1]+nn[2]*Lg[2]);F.push({q:fc.map(pr),c:C3[s.c].map(v=>Math.round(v*li))})}}
+ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const fc of F)for(const p of fc.q){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+ const pad=14*z,k=Math.min((w-2*pad)/(x1-x0),(h-2*pad)/(y1-y0)),sx=x=>pad+(x-x0)*k+((w-2*pad)-(x1-x0)*k)/2,sy=y=>pad+(y-y0)*k+((h-2*pad)-(y1-y0)*k)/2;
+ const zb=new Float32Array(w*h).fill(Infinity),im=cx.createImageData(w,h),D=im.data;
+ for(const fc of F){const P=fc.q.map(p=>[sx(p[0]),sy(p[1]),p[2]]);
+  for(let t=1;t+1<P.length;t++){const a_=P[0],b_=P[t],c_=P[t+1],ar=(b_[0]-a_[0])*(c_[1]-a_[1])-(b_[1]-a_[1])*(c_[0]-a_[0]);if(Math.abs(ar)<1e-9)continue;
+   const mnx=Math.max(0,Math.floor(Math.min(a_[0],b_[0],c_[0]))),mxx=Math.min(w-1,Math.ceil(Math.max(a_[0],b_[0],c_[0]))),mny=Math.max(0,Math.floor(Math.min(a_[1],b_[1],c_[1]))),mxy=Math.min(h-1,Math.ceil(Math.max(a_[1],b_[1],c_[1])));
+   for(let y=mny;y<=mxy;y++)for(let x=mnx;x<=mxx;x++){const px=x+.5,py=y+.5;
+    const w0=((b_[0]-px)*(c_[1]-py)-(b_[1]-py)*(c_[0]-px))/ar,w1=((c_[0]-px)*(a_[1]-py)-(c_[1]-py)*(a_[0]-px))/ar,w2=1-w0-w1;
+    if(w0<-1e-6||w1<-1e-6||w2<-1e-6)continue;const dd=w0*a_[2]+w1*b_[2]+w2*c_[2],i=y*w+x;if(dd<zb[i]){zb[i]=dd;D[i*4]=fc.c[0];D[i*4+1]=fc.c[1];D[i*4+2]=fc.c[2];D[i*4+3]=255}}}
+  fc.P=P}
+ // spigoli visibili, con prova di profondità
+ for(const fc of F){const P=fc.P;for(let j=0;j<P.length;j++){const p=P[j],q=P[(j+1)%P.length],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1]));
+  for(let t=0;t<=n;t++){const u=n?t/n:0,x=Math.round(p[0]+(q[0]-p[0])*u),y=Math.round(p[1]+(q[1]-p[1])*u),dd=p[2]+(q[2]-p[2])*u;
+   for(const[ex,ey]of[[0,0],[1,0],[0,1]]){const X=x+ex,Y=y+ey;if(X<0||Y<0||X>=w||Y>=h)continue;const i=Y*w+X;if(dd<=zb[i]+.012){D[i*4]=40;D[i*4+1]=46;D[i*4+2]=52;D[i*4+3]=255}}}}}
+ cx.putImageData(im,0,0);
+ // etichette
+ const g=r.g,lab=(p,t)=>{const q=pr(p),X=sx(q[0]),Y=sy(q[1]);cx.font=`600 ${12*z}px "IBM Plex Sans",system-ui,sans-serif`;cx.textAlign='center';const tw_=cx.measureText(t).width/2+6*z,XX=Math.min(Math.max(X,tw_),w-tw_),YY=Math.min(Math.max(Y,16*z),h-6*z);cx.lineWidth=4*z;cx.strokeStyle='rgba(255,255,255,.9)';cx.strokeText(t,XX,YY);cx.fillStyle='#12212b';cx.fillText(t,XX,YY)};
+ lab([T.lb+T.sl,T.lw/2,g.zct+.25],`colmo ${f(r.Q.Lt)} m`);lab([T.lb/2,-r.a,g.zu(-r.a)-.35],`${f(T.lb)} m`);lab([-T.sl,T.lw*.25,g.zu(T.lw*.25)+.45],`travetti ${f(r.Q.Lr)} m`)}
+function tt3dFig(){const cv=$('#t3d');if(!cv||!cv.width)return null;const W=cv.width/2,H=cv.height/2;return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg"><image href="${cv.toDataURL('image/png')}" x="0" y="0" width="${W}" height="${H}"/></svg>`}
+function ttDraw(r){ttSec(r);ttEle(r);ttPia(r);ttDist(r);tt3d(r)}
 
 /* ---- relazione ---- */
 function ttRel(r){
@@ -623,9 +713,12 @@ function ttRel(r){
  if(T.sl>0){P(`Sporto laterale del colmo: mensola di luce s = ${f(T.sl)} m oltre il timpano, caricata dalla stessa striscia di copertura. La freccia della punta si calcola con il variabile sul solo sporto, tenendo conto della rotazione sul timpano.`);
   F([`M_{d,s} = ~f{q_d·s^2}{2} = ~f{${f(co.C.qd)}·${f(T.sl)}^2}{2} = *${f(co.C.Mc)} kNm*      σ_{m,d} = *${f(co.C.smc)} MPa* ≤ f_{m,d} = ${f(co.C.fmd)} MPa`],vu(co.C.uC));
   F([`w_{fin,s} = *${f(co.tf,1)} mm* ≤ ~f{2·s}{250} = ${f(2*T.sl*4,1)} mm`],vu(co.tf/(2*T.sl*4)))}
- h1('Pianta e quantità');
+ h1('Pianta, vista 3D e distinta degli elementi');
  FG(null,'Pianta della copertura: travetti, banchine, colmo e suoi appoggi','#pia');
- TB(['Voce','Quantità'],[[`Travetti ${T.tb}×${T.th} cm ${ML(T.tm,T.tb)}`,`${r.Q.nr*2} pz × ${f(r.Q.Lr)} m = ${f(r.Q.Vt,2)} m³`],[`Colmo ${T.cb}×${T.ch} cm ${ML(T.cm,T.cb)}${LAM(T.cm,T.ch)}`,`${f(r.Q.Lt)} m = ${f(r.Q.Vc,2)} m³`],[`Banchine ${T.bb}×${T.bh} cm`,`2 × ${f(r.Q.Lt)} m = ${f(r.Q.Vb,2)} m³`],[`Tavolato ${f(T.tv,1)} cm e manto`,`${f(r.Q.At,1)} m² di falda`],['Superficie coperta in pianta',`${f(r.Q.Ap,1)} m²`]],'lr',[.6,.4]);
+ {const v=tt3dFig();if(v)FG(v,'Vista 3D della struttura del tetto')}
+ h2('Distinta degli elementi');
+ TB(['Pos.','Elemento','N.','Sezione [cm]','Lunghezza [m]','Volume [m³]'],ttParts(r).map((p,j)=>[String(j+1),`*${p.n}* – ${p.m}; ${p.nt}`,String(p.q),p.s,f(p.L),p.V?f(p.V,2):'—']),'llrlrr',[.07,.5,.07,.13,.12,.11]);
+ P(`Superficie coperta in pianta: ${f(r.Q.Ap,1)} m²; tavolato e manto: ${f(r.Q.At,1)} m² di falda. Le lunghezze sono teoriche: aggiungi lo sfrido e arrotonda alle lunghezze commerciali.`);
  h1('Riepilogo delle verifiche');B.push({k:'ck'});
  h1('Limiti del calcolo');
  P('Non sono trattati: azione del vento (sollevamento, ancoraggi e controventi di falda), sisma, accumuli di neve per ostacoli e vicino a pareti più alte, neve aggettante oltre la gronda, verifica a incendio, unioni metalliche e ancoraggi. Il colmo è calcolato su campate semplicemente appoggiate; la stabilità flesso-torsionale è esclusa perché i travetti trattengono il lembo compresso. Il calcolo è un predimensionamento da validare a cura di un tecnico abilitato.');
@@ -660,6 +753,8 @@ function ttDxf(r){
  for(let j=1;j<T.nc;j++){const x=mm(r.Lc*j);pg([[x-150,Y(lw/2)-150],[x+150,Y(lw/2)-150],[x+150,Y(lw/2)+150],[x-150,Y(lw/2)+150]],'APPOGGI')}
  const nr=r.Q.nr,st=nr>1?(lb+2*sl-T.tb*10)/(nr-1):0;for(let j=0;j<nr;j++){const x=-sl+T.tb*5+j*st;for(const[y1,y2]of[[-a,lw/2],[lw/2,lw+a]])pg([[x-T.tb*5,Y(y1)],[x+T.tb*5,Y(y1)],[x+T.tb*5,Y(y2)],[x-T.tb*5,Y(y2)]],'TRAVETTI')}
  dh(0,lb,Y(-a)-600,`${f(T.lb)} m`,th);if(sl>0){dh(-sl,0,Y(-a)-600,f(T.sl),th);dh(lb,lb+sl,Y(-a)-600,f(T.sl),th)}tx(0,Y(-a)-1300,th*1.4,'PIANTA DELLA COPERTURA');
+ {let yy=Y(-a)-2300;tx(0,yy,th*1.4,'DISTINTA DEGLI ELEMENTI');ttParts(r).forEach((q,j)=>{yy-=th*2;tx(0,yy,th,`${j+1}. ${q.n}: n. ${q.q}, sezione ${q.s} cm, lunghezza ${f(q.L)} m${q.V?`, ${f(q.V,2)} m3`:''} - ${q.m}`)})}
+ {const d=T.th*10/g.c,ofs=400,nx=-g.sn*ofs,nz=g.c*ofs,A=[mm(-a)+nx,Z(g.zu(-a))+d+tv+nz],B=[mm(L)+nx,Z(g.zu(L))+d+tv+nz];ln(A[0],A[1],B[0],B[1],'QUOTE');P(0,'TEXT',8,'QUOTE',10,n((A[0]+B[0])/2),20,n((A[1]+B[1])/2+60),30,0,40,n(th),1,asc(`travetto ${f(r.Q.Lr)} m`),50,n(g.deg))}
  const lay=[['MURI',8],['BANCHINE',42],['COLMO',42],['TRAVETTI',40],['TAVOLATO',30],['GRONDA',3],['APPOGGI',1],['CARICHI',4],['QUOTE',3],['TESTI',7]];
  const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(lay.length)];
  for(const[nm,c] of lay)H.push('0','LAYER','2',nm,'70','0','62',String(c),'6','CONTINUOUS');
@@ -2280,7 +2375,7 @@ function vis(){
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.t));
  document.querySelectorAll('fieldset[data-t]').forEach(fs=>fs.classList.toggle('hide',fs.dataset.t!==S.t));
  const tt=S.t==='tt';document.querySelectorAll('#f fieldset:not([data-t])').forEach(fs=>{if(!fs.querySelector('#rst'))fs.classList.toggle('hide',tt)});
- $('#impl').classList.toggle('hide',tt);$('#pial').classList.toggle('hide',tt);
+ $('#impl').classList.toggle('hide',tt);$('#ttx').classList.toggle('hide',!tt);$('#pial').classList.toggle('hide',tt);
  $('#h-sec').textContent=tt?'Sezione trasversale del tetto':'Sezione trasversale';$('#h-ele').textContent=tt?'Travetto: schema statico e inviluppi SLU':'Prospetto e inviluppi di momento e taglio allo SLU';$('#h-pia').textContent=tt?'Pianta della copertura':'Pianta delle carpenterie e muri';
  if(tt)visT();
 }
@@ -2337,6 +2432,13 @@ $('#imp').addEventListener('change',async e=>{
  sane();fill();save();render();msg(`Importato ${fl.name}: ${res.how}. Controlla carichi e materiali.`)});
 $('#t_pr').innerHTML=PLIST.map(p=>`<option>${esc(p)}</option>`).join('');$('#t_mn').innerHTML=Object.entries(MANTO).map(([k,m])=>`<option value="${k}">${m.n} (${f(m.g)} kN/m²)</option>`).join('');
 for(const id of['t_tm','t_cm'])$('#'+id).innerHTML=Object.entries(WT).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('');
+{const cv=$('#t3d');let px=null;const go=()=>{if(R0&&R0.t==='tt')tt3d(R0)};
+ $('#ttx').addEventListener('click',e=>{const b=e.target.closest('[data-v3]');if(!b)return;const k=b.dataset.v3;
+  if(k==='l')TT3.az-=Math.PI/6;else if(k==='r')TT3.az+=Math.PI/6;else if(k==='u')TT3.el=Math.min(1.35,TT3.el+.2);else if(k==='d')TT3.el=Math.max(.08,TT3.el-.2);else{TT3.az=-.65;TT3.el=.5}go()});
+ $('#v3tv').addEventListener('change',e=>{TT3.tv=e.target.checked;go()});
+ let raf=0;cv.addEventListener('pointerdown',e=>{px=e.clientX;cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{if(px===null)return;TT3.az+=(e.clientX-px)*.012;px=e.clientX;if(!raf)raf=requestAnimationFrame(()=>{raf=0;go()})});
+ for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{px=null})}
 fill();render();
 if('serviceWorker' in navigator&&!inClaude&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 let rw=0;const ro=new ResizeObserver(()=>{const w=$('#draw').clientWidth+$('#f').clientWidth;if(w!==rw){rw=w;if(R0){if(R0.t==='tt')ttDraw(R0);else{sec(R0);ele(R0);str(R0)}}}});ro.observe($('#draw'));ro.observe($('#f'));
