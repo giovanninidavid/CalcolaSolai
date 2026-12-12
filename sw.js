@@ -1,5 +1,5 @@
 /* Cache per l'uso senza connessione. Cambia VERSIONE a ogni rilascio. */
-const VERSIONE = 'solai-v2';
+const VERSIONE = 'solai-v3';
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.svg'];
 const ESTERNI = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 

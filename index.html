@@ -225,8 +225,10 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 <fieldset data-t="lc"><legend>Solaio in laterocemento</legend>
 <label>Altezza pignatta (cm)<select id="hl"><option>12</option><option>16</option><option>20</option><option>24</option><option>28</option><option>32</option></select></label>
 <label>Soletta s (cm)<input id="s" type="number" inputmode="decimal" step="0.5" min="3"></label>
-<label>Interasse travetti (cm)<select id="i"><option>50</option><option>60</option></select></label>
-<label>Larghezza travetto b<sub>0</sub> (cm)<input id="b0" type="number" inputmode="decimal" step="1" min="6"></label>
+<label>Larghezza travetto b<sub>0</sub> (cm)<input id="b0" type="number" inputmode="decimal" step="1" min="6" max="30"></label>
+<label>Larghezza pignatta (cm)<input id="pw" type="number" inputmode="decimal" step="1" min="20" max="80" list="pwl"><datalist id="pwl"><option value="38"><option value="40"><option value="42"><option value="48"><option value="50"></datalist></label>
+<label>Lunghezza pignatta (cm)<input id="pgl" type="number" inputmode="decimal" step="1" min="15" max="50"></label>
+<p class="note w" style="margin:0" id="iv"></p>
 <label>Calcestruzzo<select id="cls"><option>C20/25</option><option>C25/30</option><option>C28/35</option><option>C32/40</option></select></label>
 <label>Asse barre dal bordo (cm)<input id="c" type="number" inputmode="decimal" step="0.5" min="2"></label>
 <label class="w" id="drl">Ridistribuzione dei momenti agli appoggi<select id="dr"><option value="0">Nessuna (calcolo elastico)</option><option value="10">10% (δ = 0,90)</option><option value="15">15% (δ = 0,85)</option><option value="20">20% (δ = 0,80)</option><option value="25">25% (δ = 0,75)</option><option value="30">30% (δ = 0,70)</option></select></label>
@@ -272,7 +274,7 @@ const KMOD={1:{p:.6,l:.7,m:.8,s:.9},2:{p:.6,l:.7,m:.8,s:.9},3:{p:.5,l:.55,m:.65,
 const DUR={p:'permanente',l:'lunga',m:'media',s:'breve'},DRK={p:0,l:1,m:2,s:3};
 const LIB=[['Pavimento in gres/ceramica',1.5,20,'s'],['Pavimento in parquet',1.5,7,'s'],['Pavimento in pietra/marmo',2,27,'s'],['Massetto sabbia-cemento',5,20,'s'],['Massetto autolivellante',4,22,'s'],['Massetto alleggerito (argilla espansa)',6,8,'s'],['Calcestruzzo cellulare',6,5,'s'],['Isolante EPS',3,.3,'s'],['Isolante XPS',3,.35,'s'],['Lana di roccia',4,1.2,'s'],['Fibra di legno',4,1.6,'s'],['Sughero',3,1.2,'s'],['Guaina / barriera al vapore',.4,12,'s'],['Intonaco calce-cemento',1.5,18,'i'],['Intonaco di gesso',1.5,12,'i'],['Controsoffitto in cartongesso',0,0,'i',.2],['Strato personalizzato',2,10,'s']];
 const mkL=([n,s,g,o,p])=>({n,s,g,o,p:p||0});
-const D={t:'lc',n:1,vL:'a',vR:'a',L:5,L2:5,L3:5,L4:5,L5:5,B:4,tr:'0.8',trc:1,trg:0.9,trh:2.7,cat:'A',q:2,cat2:'0',q2:0,hl:20,s:4,i:50,b0:10,cls:'C25/30',c:3,dr:0,cL:0,cR:0,pl:[],mwL:30,msL:'n',mwR:30,msR:'n',mw1:30,ms1:'n',mw2:30,ms2:'n',mwI:30,msI:'n',cdr:100,car:0,mat:'C24',wb:12,wh:22,wi:50,tv:3,cl:1,
+const D={t:'lc',n:1,vL:'a',vR:'a',L:5,L2:5,L3:5,L4:5,L5:5,B:4,tr:'0.8',trc:1,trg:0.9,trh:2.7,cat:'A',q:2,cat2:'0',q2:0,hl:20,s:4,i:50,b0:10,pw:40,pgl:25,cls:'C25/30',c:3,dr:0,cL:0,cR:0,pl:[],mwL:30,msL:'n',mwR:30,msR:'n',mw1:30,ms1:'n',mw2:30,ms2:'n',mwI:30,msI:'n',cdr:100,car:0,mat:'C24',wb:12,wh:22,wi:50,tv:3,cl:1,
  lay:[LIB[0],LIB[3],LIB[7],LIB[5],LIB[13]].map(mkL)};
 const KEY='solai.v1';
 const lw=l=>l.s>0?l.s/100*l.g:(l.p||0);
@@ -289,10 +291,13 @@ function sane(){
  for(const k of['L','L2','L3','L4','L5'])S[k]=Math.min(12,Math.max(1,+S[k]||5));
  for(const k of['cL','cR'])S[k]=Math.min(3,Math.max(0,+S[k]||0));if(![0,10,15,20,25,30].includes(+S.dr))S.dr=0;S.dr=+S.dr;
  for(const k of['L','R','1','2','I']){S['mw'+k]=Math.min(100,Math.max(10,+S['mw'+k]||30));if(S['ms'+k]!=='e')S['ms'+k]='n'}
+ S.b0=Math.min(30,Math.max(6,+S.b0||10));S.pw=Math.min(80,Math.max(20,+S.pw||40));S.pgl=Math.min(50,Math.max(15,+S.pgl||25));S.i=S.b0+S.pw;
  S.cdr=Math.min(300,Math.max(50,+S.cdr||100));S.car=Math.min(6,Math.max(0,+S.car||0));S.trg=Math.max(0,+S.trg||0.9);S.trh=Math.max(0,+S.trh||2.7);
  if(!Array.isArray(S.pl))S.pl=[];S.pl=S.pl.slice(0,8).map(p=>({t:p.t==='Q'?'Q':'G',P:Math.max(0,+p.P||0),x:isFinite(+p.x)?+p.x:0}));
 }
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+// i vecchi salvataggi hanno solo l'interasse: la pignatta è la differenza
+const mig=o=>{if(o&&o.i&&o.pw==null)o.pw=o.i-(o.b0||10);return o};
+try{Object.assign(S,mig(JSON.parse(localStorage.getItem(KEY)||'{}')))}catch(e){}
 sane();
 
 $('#cat').innerHTML=Object.entries(CAT).map(([k,c])=>`<option value="${k}">${c.n} (${f(c.q,1)} kN/m²)</option>`).join('');
@@ -704,10 +709,10 @@ function qty(r){
  const md=r.md,Lt=md.Lt;
  if(r.t==='lc'){const nt=Math.max(1,Math.round(S.B/(S.i/100))),Bm=nt*S.i*10,fa=r.sups.reduce((a,s)=>a+(s.L?s.L.a:0)+(s.R?s.R.a:0),0);
   const vs=S.s/100*Bm/1000*Lt,vt=nt*(S.b0/100)*(S.hl/100)*Lt,vf=nt*((S.i-S.b0)/100)*(S.hl/100)*fa;
-  const np=md.sg.reduce((a,s,k)=>{const [jl,jr]=md.ssup(k),a0=jl>=0&&r.sups[jl].R?r.sups[jl].R.a:0,a1=jr>=0&&r.sups[jr].L?r.sups[jr].L.a:0;return a+nt*Math.ceil(Math.max(0,s.L-a0-a1)/.25)},0);
+  const np=md.sg.reduce((a,s,k)=>{const [jl,jr]=md.ssup(k),a0=jl>=0&&r.sups[jl].R?r.sups[jl].R.a:0,a1=jr>=0&&r.sups[jr].L?r.sups[jr].L.a:0;return a+nt*Math.ceil(Math.max(0,s.L-a0-a1)/(S.pgl/100))},0);
   const ar=b=>b.n*Math.PI*b.d*b.d/4e6,kg=nt*(r.spans.reduce((a,s)=>a+ar(s.bp)*(s.L+.3),0)+r.sups.reduce((a,s)=>a+ar(s.bn)*((s.L?s.L.lt:.15)+(s.R?s.R.lt:.15)),0))*7850+Bm/1000*Lt*2.22;
   const P=r.P,vw=P?P.vC+P.vE+P.vB+P.vCd:0,kw=P?P.kgC+P.vE/(.25*r.h/100)*(4*Math.PI*36e-6*7850+2*(.25+r.h/100-.06)*Math.PI*16e-6*7850/.25)+P.nCode*2*1.2*Math.PI*36e-6*7850:0;
-  return{nt,Bm,Lt,rows:[['Superficie',`${f(Bm/1000*Lt,1)} m²`],['Travetti',`${nt} × ${f(Lt,2)} m`],['Calcestruzzo del solaio',`${f(vs+vt+vf)} m³`],['Pignatte (25 cm)',`${np}`],['Acciaio del solaio (barre e rete)',`${f(kg,0)} kg`],...(vw>0?[['Cordoli, travi di bordo e code',`${f(vw)} m³`],['Acciaio di cordoli e code',`${f(kw,0)} kg`]]:[]),...(P&&P.nCode?[['Code di rondine',`${P.nCode}`]]:[])]}}
+  return{nt,Bm,Lt,rows:[['Superficie',`${f(Bm/1000*Lt,1)} m²`],['Travetti',`${nt} × ${f(Lt,2)} m`],['Calcestruzzo del solaio',`${f(vs+vt+vf)} m³`],[`Pignatte ${f(S.pw,0)}×${S.hl}×${f(S.pgl,0)} cm`,`${np}`],['Acciaio del solaio (barre e rete)',`${f(kg,0)} kg`],...(vw>0?[['Cordoli, travi di bordo e code',`${f(vw)} m³`],['Acciaio di cordoli e code',`${f(kw,0)} kg`]]:[]),...(P&&P.nCode?[['Code di rondine',`${P.nCode}`]]:[])]}}
  const nb=Math.max(2,Math.floor(S.B/(S.wi/100))+1),Bm=(nb-1)*S.wi*10+S.wb*10,vl=nb*(S.wb/100)*(S.wh/100)*Lt,vt=Bm/1000*Lt*S.tv/100;
  const P=r.P;
  return{nb,Bm,Lt,rows:[['Superficie',`${f(Bm/1000*Lt,1)} m²`],['Travi',`${nb} × ${f(Lt,2)} m`],['Legno travi',`${f(vl)} m³`],['Legno tavolato',`${f(vt)} m³`],...(P&&P.vC>0?[['Cordoli in c.a.',`${f(P.vC)} m³, ${f(P.kgC,0)} kg di acciaio`]]:[]),...(P&&P.nTas?[['Tasche nella muratura',`${P.nTas}`]]:[]),...(P&&P.nAnc?[['Ancoraggi ai muri laterali',`${P.nAnc}`]]:[])]}}
@@ -725,6 +730,7 @@ function render(){
  const r=R0=calc(S),nko=r.C.filter(c=>!c.ok).length,bb=r.ok?null:best(S),lc=r.t==='lc';
  sec(r);ele(r);str(r);r.P=pianta(r);pia(r);
  $('#g21').textContent=`${f(r.G2a)} kN/m²`;
+ $('#iv').textContent=`Interasse dei travetti i = b₀ + pignatta = ${f(S.b0,0)} + ${f(S.pw,0)} = ${f(S.i,0)} cm`;
  $('#stat').innerHTML=`<span class="pill ${r.ok?'':'no'}">${r.ok?'Tutte le verifiche soddisfatte':`${nko} ${nko>1?'verifiche non soddisfatte':'verifica non soddisfatta'}`}</span>`+
   (bb?`<span>Altezza minima che verifica tutto: <b>${bb.lab}</b></span><button type="button" class="btn p" id="use" data-k="${bb.k}" data-v="${bb.v}">Usa ${bb.lab}</button>`:r.ok?'':'<span class="note">Nessuna altezza standard basta: riduci le luci o cambia vincoli e interasse.</span>');
  $('#kf').innerHTML=[[lc?`${S.hl}+${f(S.s,0)} cm`:`${f(S.wb,0)}×${S.wh} cm`,lc?'Altezza solaio':'Sezione travi'],[`${f(r.G1+r.G2)} kN/m²`,'Permanenti G₁ + G₂'],[`${f(r.qu)} kN/m²`,'Carico SLU'],[`L/${f(r.rat,0)}`,lc?'Freccia massima':'Freccia finale massima']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
@@ -747,7 +753,7 @@ function render(){
  $('#ck').innerHTML=r.C.map(c=>`<div class="row ${c.ok?'':'no'}"><span class="t">${c.t}</span><span class="e">${c.ok?'OK':'NO'} ${f(c.u*100,0)}%</span><span class="v">${c.v}</span><span class="bar"><i style="width:${Math.min(c.u,1)*100}%"></i></span></div>`).join('');
  const L=[`RELAZIONE DI PREDIMENSIONAMENTO SOLAIO ${lc?'IN LATEROCEMENTO':'IN LEGNO'}`,
   `${r.n>1?`${r.n} campate continue: ${r.Ls.map(l=>f(l)).join(' + ')} m`:`Luce ${f(r.Ls[0])} m`}${r.md.cL?`; sbalzo sinistro ${f(r.md.cL)} m`:''}${r.md.cR?`; sbalzo destro ${f(r.md.cR)} m`:''}; vincoli estremi: ${S.vL==='i'?'incastro':'appoggio'} / ${S.vR==='i'?'incastro':'appoggio'}.`,
-  lc?`Sezione: pignatta ${S.hl} cm + soletta ${f(S.s,1)} cm = ${r.h} cm; travetti ${f(S.b0,0)} cm ogni ${S.i} cm; ${S.cls}, B450C.`:`Sezione: travi ${f(S.wb,0)}×${S.wh} cm ${S.mat} ogni ${S.wi} cm; tavolato ${f(S.tv,1)} cm; classe di servizio ${S.cl}.`,
+  lc?`Sezione: pignatta ${S.hl} cm + soletta ${f(S.s,1)} cm = ${r.h} cm; travetti ${f(S.b0,0)} cm, pignatte ${f(S.pw,0)}×${f(S.pgl,0)} cm, interasse ${f(S.i,0)} cm; ${S.cls}, B450C.`:`Sezione: travi ${f(S.wb,0)}×${S.wh} cm ${S.mat} ogni ${S.wi} cm; tavolato ${f(S.tv,1)} cm; classe di servizio ${S.cl}.`,
   '','ANALISI DEI CARICHI',...loadTxt(r).map(x=>'- '+x),
   '','VERIFICHE',...r.C.map(c=>`${c.ok?'[OK]':'[NO]'} ${c.t}: ${c.v}  (${f(c.u*100,0)}%)`),
   '',lc?'ARMATURE':'NOTE',...r.arm.map(a=>'- '+a),
@@ -960,7 +966,7 @@ function relaz(r){
  if(lc){
   {const Øi=r.bpG.d,cn=S.c*10-Øi/2;
   P(`Il dato c è la distanza dell'asse delle barre dal bordo del getto, non il copriferro: l'altezza utile si ricava da c, e il copriferro netto si ricava togliendo mezzo diametro.`);
-  F([`h = h_p + s = ${S.hl} + ${f(S.s,0)} = *${r.h} cm*`,`d = h − c = ${f(X.hm,0)} − ${f(S.c*10,0)} = *${f(X.d,0)} mm*  (c = asse delle barre)`,`c_{nom} = c − ~f{Ø}{2} = ${f(S.c*10,0)} − ~f{${Øi}}{2} = *${f(cn,0)} mm*  (copriferro netto delle barre Ø${Øi})`,`b = i = ${f(X.b,0)} mm      b_w = b_0 = ${f(X.bw,0)} mm      s = ${f(X.sf,0)} mm`]);
+  F([`h = h_p + s = ${S.hl} + ${f(S.s,0)} = *${r.h} cm*`,`d = h − c = ${f(X.hm,0)} − ${f(S.c*10,0)} = *${f(X.d,0)} mm*  (c = asse delle barre)`,`c_{nom} = c − ~f{Ø}{2} = ${f(S.c*10,0)} − ~f{${Øi}}{2} = *${f(cn,0)} mm*  (copriferro netto delle barre Ø${Øi})`,`i = b_0 + b_p = ${f(S.b0,0)} + ${f(S.pw,0)} = *${f(S.i,0)} cm*  (b_p = larghezza della pignatta)`,`b = i = ${f(X.b,0)} mm      b_w = b_0 = ${f(X.bw,0)} mm      s = ${f(X.sf,0)} mm`]);
   P(`Il copriferro netto c_{nom} va confrontato con il minimo della Circolare (tab. C4.1.IV) per la classe di esposizione e la vita nominale dell'opera. Se il valore di progetto fosse il copriferro netto, basterebbe inserire c = c_{nom} + Ø/2.`);}
   P('Requisiti geometrici dei solai misti (Circolare §C4.1.9.1.2). Lo spessore h ≥ max(L/25; 12 cm) non è una prescrizione ma un criterio di predimensionamento della rigidezza: la deformabilità è comunque verificata direttamente più avanti.');
   TB(['Requisito','Verifica','Esito'],r.C.slice(0,4).map(c=>[me(c.t),me(c.v),ok(c.u)]),'llc',[.3,.58,.12]);
@@ -1351,7 +1357,7 @@ function readIfc(txt){
  for(const k of ids('IFCPROPERTYSET')){const a=A(k);if(str(a[2])!=='Pset_CalcoloSolai')continue;const got={};
   for(const p of rf(a[4])){const b=A(p),nm=str(b[0]),v=/IFC(REAL|LABEL|TEXT|INTEGER)\(([\s\S]*)\)/.exec(b[2]||'');if(!v||!(nm in D||nm==='sch'))continue;
    got[nm]=v[1]==='REAL'||v[1]==='INTEGER'?num(v[2]):str(v[2]);if(nm==='lay'||nm==='pl'){try{got[nm]=JSON.parse(got[nm])}catch(e){delete got[nm]}}}
-  if(Object.keys(got).length)return{S:got,how:'parametri di calcolo e stratigrafia letti dal file (Pset_CalcoloSolai)'}}
+  if(Object.keys(got).length)return{S:mig(got),how:'parametri di calcolo e stratigrafia letti dal file (Pset_CalcoloSolai)'}}
  let k=1;for(const u of ids('IFCSIUNIT')){const a=ent[u].a;if(/\.LENGTHUNIT\./.test(a))k=/\.MILLI\./.test(a)?.001:/\.CENTI\./.test(a)?.01:1}
  const vec=r=>{const v=(A(r)[0]||'').replace(/[()]/g,'').split(',').map(Number);return v.length>=2&&v.every(isFinite)?v:null};
  const pts=c=>{const t=ty(c),a=A(c);if(t==='IFCPOLYLINE')return rf(a[0]).map(p=>vec(p)||[0,0]);
@@ -1468,7 +1474,7 @@ function fill(){for(const k of SIMPLE){const el=document.getElementById(k);if(el
 function read(){
  for(const k of SIMPLE){const el=document.getElementById(k);if(!el)continue;
   if(typeof D[k]==='number'){const v=parseFloat(String(el.value).replace(',','.'));S[k]=isFinite(v)&&(v>0||(['q','q2','trc','cL','cR','dr','car'].includes(k)&&v===0))?v:D[k]}else S[k]=el.value}
- for(const k of['L','L2','L3','L4','L5'])S[k]=Math.min(Math.max(S[k],1),12);for(const k of['cL','cR'])S[k]=Math.min(S[k],3);for(const k of['mwL','mwR','mw1','mw2','mwI'])S[k]=Math.min(Math.max(S[k],10),100);S.cdr=Math.min(Math.max(S.cdr,50),300);S.car=Math.min(S.car,6);if(S.b0>=S.i)S.b0=D.b0;S.n=Math.round(S.n);
+ for(const k of['L','L2','L3','L4','L5'])S[k]=Math.min(Math.max(S[k],1),12);for(const k of['cL','cR'])S[k]=Math.min(S[k],3);for(const k of['mwL','mwR','mw1','mw2','mwI'])S[k]=Math.min(Math.max(S[k],10),100);S.cdr=Math.min(Math.max(S.cdr,50),300);S.car=Math.min(S.car,6);S.b0=Math.min(Math.max(S.b0,6),30);S.pw=Math.min(Math.max(S.pw,20),80);S.pgl=Math.min(Math.max(S.pgl,15),50);S.i=S.b0+S.pw;S.n=Math.round(S.n);
 }
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 $('#f').addEventListener('input',e=>{
