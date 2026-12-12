@@ -1,5 +1,5 @@
 /* Cache per l'uso senza connessione. Cambia VERSIONE a ogni rilascio. */
-const VERSIONE = 'solai-v13';
+const VERSIONE = 'solai-v14';
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.svg', 'icons/logo-scuro.svg'];
 const ESTERNI = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 
@@ -28,7 +28,8 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const c = await caches.open(VERSIONE);
       try {
-        const r = await fetch(req);
+        // no-cache: chiede sempre al server se il file è cambiato (risposta 304 leggera se è uguale)
+        const r = await fetch(req, { cache: 'no-cache' });
         if (r.ok) c.put(req, r.clone());
         return r;
       } catch (x) {
