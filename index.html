@@ -33,7 +33,9 @@ header{background:#12212b;color:#fff}
 .hw{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700}
 header p{margin:6px 0 0;color:#b9c6ce;max-width:60ch}
-header .logo{display:block;height:48px;width:auto;margin:0 0 16px}
+header .hw{position:relative}
+header .logo{display:block;height:40px;width:auto;margin:0 0 12px auto}
+@media(min-width:720px){header .logo{position:absolute;top:0;right:0;height:48px;margin:0}}
 .seg{display:flex;background:#22333e;border-radius:12px;padding:4px}
 .seg button{font:inherit;font-weight:600;border:0;background:none;color:#cfd9df;min-height:44px;padding:0 18px;border-radius:9px;cursor:pointer}
 .seg button[aria-pressed=true]{background:#fff;color:#12212b}
