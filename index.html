@@ -33,6 +33,7 @@ header{background:#12212b;color:#fff}
 .hw{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700}
 header p{margin:6px 0 0;color:#b9c6ce;max-width:60ch}
+header .logo{display:block;height:48px;width:auto;margin:0 0 16px}
 .seg{display:flex;background:#22333e;border-radius:12px;padding:4px}
 .seg button{font:inherit;font-weight:600;border:0;background:none;color:#cfd9df;min-height:44px;padding:0 18px;border-radius:9px;cursor:pointer}
 .seg button[aria-pressed=true]{background:#fff;color:#12212b}
@@ -153,7 +154,7 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 </head>
 <body>
 <header class="band"><div class="hw">
-<div><h1>Calcolo solai</h1><p>Analisi dei carichi, calcolo su una o più campate, verifiche e disegno di solai in laterocemento e in legno. NTC 2018 · EC2 · EC5.</p></div>
+<div><img class="logo" src="icons/logo-scuro.svg" alt="Giovannini Engineering Software" height="48"><h1>Calcolo solai</h1><p>Analisi dei carichi, calcolo su una o più campate, verifiche e disegno di solai in laterocemento e in legno. NTC 2018 · EC2 · EC5.</p></div>
 <div class="seg" role="group" aria-label="Tipo di solaio"><button type="button" id="b-lc" data-t="lc">Laterocemento</button><button type="button" id="b-wd" data-t="wd">Legno</button></div>
 </div></header>
 
