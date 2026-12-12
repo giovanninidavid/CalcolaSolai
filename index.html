@@ -105,6 +105,7 @@ label.btn{display:inline-flex;align-items:center;font-size:16px;color:var(--ink)
 .arm b{color:var(--acc)}
 #lays,#pls{grid-column:1/-1;display:grid;gap:8px}
 .pl{align-items:end}
+.tzc{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:14px}.tzc input{width:20px;height:20px;margin:0}
 .ly{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;padding:10px;background:var(--pan);border-radius:10px}
 .ly input,.ly select{background:var(--bg)}
 .ly>input{grid-column:1/4}
@@ -229,7 +230,7 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 </fieldset>
 
 <fieldset><legend>Carichi lineari trasversali</legend>
-<p class="note w" style="margin:0">Linee di carico perpendicolari ai travetti, su tutta la larghezza: tramezzi pesanti, pareti, parapetti. La posizione x si misura dall'appoggio A; negativa sullo sbalzo sinistro.</p>
+<p class="note w" style="margin:0">Linee di carico perpendicolari ai travetti, su tutta la larghezza: tramezzi pesanti, pareti, parapetti. La posizione x si misura dall'appoggio A; negativa sullo sbalzo sinistro. Se un tramezzo ha posizione nota, inseriscilo qui, spunta «È un tramezzo» e metti a zero i tramezzi ripartiti: la freccia dopo la posa si verifica proprio sotto di lui.</p>
 <div id="pls" class="w"></div>
 <div class="addl"><select id="pre2" aria-label="Tipo di carico da aggiungere"><option value="G">Permanente G (tramezzo, parete)</option><option value="Q">Variabile Q (folla su parapetto…)</option></select><button type="button" class="btn" id="addp">Aggiungi</button></div>
 </fieldset>
@@ -311,7 +312,7 @@ function sane(){
  if(S.pt!=='t')S.pt='r';if(S.tpar!=='eo')S.tpar='ns';for(const k of['lN','lS','lW','lE'])S[k]=Math.min(40,Math.max(.5,+S[k]||D[k]));
  for(const k of['prj','cmt','luo'])S[k]=String(S[k]||'').slice(0,120);
  S.cdr=Math.min(300,Math.max(50,+S.cdr||100));S.car=Math.min(6,Math.max(0,+S.car||0));S.trg=Math.max(0,+S.trg||0.9);S.trh=Math.max(0,+S.trh||2.7);
- if(!Array.isArray(S.pl))S.pl=[];S.pl=S.pl.slice(0,8).map(p=>({t:p.t==='Q'?'Q':'G',P:Math.max(0,+p.P||0),x:isFinite(+p.x)?+p.x:0}));
+ if(!Array.isArray(S.pl))S.pl=[];S.pl=S.pl.slice(0,8).map(p=>({t:p.t==='Q'?'Q':'G',P:Math.max(0,+p.P||0),x:isFinite(+p.x)?+p.x:0,tz:p.t!=='Q'&&!!p.tz}));
 }
 // i vecchi salvataggi hanno solo l'interasse: la pignatta è la differenza
 const mig=o=>{if(o&&o.i&&o.pw==null)o.pw=o.i-(o.b0||10);return o};
@@ -331,7 +332,7 @@ function model(S,I){
  Ls.forEach((L,i)=>{sps.push(sg.length);sg.push({k:'s',L,x0:x,i});x+=L});
  const Xs=[...sps.map(k=>sg[k].x0),x];
  if(cR>0){sg.push({k:'cr',L:cR,x0:x});x+=cR}
- const pl=[];(S.pl||[]).forEach(p=>{const xa=cL+p.x,k=sg.findIndex(s=>xa>=s.x0-1e-9&&xa<=s.x0+s.L+1e-9);if(k>=0&&p.P>0)pl.push({k,a:Math.min(Math.max(xa-sg[k].x0,0),sg[k].L),P:p.P*I,P0:p.P,t:p.t,xa})});
+ const pl=[];(S.pl||[]).forEach((p,j)=>{const xa=cL+p.x,k=sg.findIndex(s=>xa>=s.x0-1e-9&&xa<=s.x0+s.L+1e-9);if(k>=0&&p.P>0)pl.push({k,a:Math.min(Math.max(xa-sg[k].x0,0),sg[k].L),P:p.P*I,P0:p.P,t:p.t,xa,x:p.x,j,tz:p.t==='G'&&!!p.tz})});
  sg.forEach((s,k)=>{const t=[];for(let j=0;j<=NS;j++)t.push(j*s.L/NS);for(const p of pl)if(p.k===k)t.push(Math.max(0,p.a-EPS),Math.min(s.L,p.a+EPS));s.ts=t.sort((a,b)=>a-b)});
  const n=Ls.length,pin=j=>(j===0&&S.vL==='a')||(j===n&&S.vR==='a');
  const adj=j=>[j>0?sps[j-1]:(cL>0?0:-1),j<n?sps[j]:(cR>0?sg.length-1:-1)];
@@ -372,6 +373,11 @@ function wcase(md,c,kap){
   if(s.k==='cl')out[k]=integ(s.ts.map(t=>s.L-t).reverse(),ks.reverse(),-sl[k+1].a).ws.map(w=>w*1000).reverse();
   else out[k]=integ(s.ts,ks,sl[k-1].b).ws.map(w=>w*1000)});
  return out}
+// freccia in punti dati (tratto k, ascissa a), massima fra le disposizioni dei carichi
+function wpts(md,g,fG,Qd,fQ,kap,pts){
+ const W=pts.map(()=>-Infinity),P=nP(md,Qd,fQ),loc=pts.map(o=>{const ts=md.sg[o.k].ts;let j=0;while(j<ts.length-2&&ts[j+1]<o.a)j++;return[j,ts[j+1]>ts[j]?(o.a-ts[j])/(ts[j+1]-ts[j]):0]});
+ for(let p=0;p<P;p++){const ws=wcase(md,caseOf(md,p,g,fG,Qd,fQ),kap);pts.forEach((o,i)=>{const w=ws[o.k],[j,t]=loc[i],v=w[j]+(w[j+1]-w[j])*t;if(v>W[i])W[i]=v})}
+ return W}
 function wmax(md,g,fG,Qd,fQ,kap){
  const W=md.sg.map(()=>0),P=nP(md,Qd,fQ);
  for(let p=0;p<P;p++){const ws=wcase(md,caseOf(md,p,g,fG,Qd,fQ),kap);
@@ -436,8 +442,12 @@ function lc(S){
  const Ee=Ec/3,PL=props(Ee),P0=props(Ec),{ne,I1,I2,I2n,yG,McP,McN,x,xn2,kap}=PL;
  const W=wmax(md,(G1+ld.G2)*I,1,ld.Qqp*I,ld.ct.p[2],kap),wsh=wshape(md,(G1+ld.G2)*I,1,ld.Qqp*I,ld.ct.p[2],kap);
  // freccia che si sviluppa dopo la posa dei tramezzi: totale a lungo termine meno quella istantanea del solo peso proprio
- const trz=ld.G2b>0,W0=trz?wmax(md,G1*I,1,0,0,P0.kap):null;
- const fr=sg.map((s,k)=>{const lim=s.k==='s'?s.L*4:s.L*8,w0=trz?W0[k]:0,dw=Math.max(0,W[k]-w0),lim2=s.k==='s'?s.L*2:s.L*4;return{k,L:s.L,w:W[k],lim,u:W[k]/lim,w0,dw,lim2,u2:trz?dw/lim2:0}});
+ // tramezzi ripartiti: possono stare ovunque, conta la freccia massima; solo tramezzi come carichi lineari: conta la freccia sotto ciascuno
+ // al disarmo agisce il solo G1: i carichi lineari (tramezzi, pareti) si posano dopo, quindi fG = 0
+ const tzp=md.pl.filter(p=>p.tz),tzm=ld.G2b>0?'max':tzp.length?'pos':'',trz=!!tzm,W0=trz?wmax(md,G1*I,0,0,0,P0.kap):null;
+ const fr=sg.map((s,k)=>{const lim=s.k==='s'?s.L*4:s.L*8,w0=trz?W0[k]:0,dw=Math.max(0,W[k]-w0),lim2=s.k==='s'?s.L*2:s.L*4;return{k,L:s.L,w:W[k],lim,u:W[k]/lim,w0,dw,lim2,u2:tzm==='max'?dw/lim2:0}});
+ let tzr=[];if(tzm==='pos'){const wl=wpts(md,(G1+ld.G2)*I,1,ld.Qqp*I,ld.ct.p[2],kap,tzp),w0=wpts(md,G1*I,0,0,0,P0.kap,tzp);
+  tzr=tzp.map((p,i)=>{const s=sg[p.k],lim2=s.k==='s'?s.L*2:s.L*4,dw=Math.max(0,wl[i]-w0[i]);return{k:p.k,j:p.j,x:p.x,a:p.a,L:s.L,P0:p.P0,w:wl[i],w0:w0[i],dw,lim2,u2:dw/lim2}})}
  // SLE: tensioni (n = 15) e apertura delle fessure (EC2 §7.3.4)
  const ct=ld.ct,c2=ld.c2,gS=(G1+ld.G2)*I,Qf=Math.max(ct.p[1]*ld.Q1+c2.p[2]*ld.Q2,c2.p[1]*ld.Q2+ct.p[2]*ld.Q1);
  const cmb={r:{n:'caratteristica',E:envl(md,[{g:gS,fG:1}],ld.Qk*I,1),q:G1+ld.G2+ld.Qk},f:{n:'frequente',E:envl(md,[{g:gS,fG:1}],Qf*I,ct.p[1]),q:G1+ld.G2+Qf},p:{n:'quasi permanente',E:envl(md,[{g:gS,fG:1}],ld.Qqp*I,ct.p[2]),q:G1+ld.G2+ld.Qqp}};
@@ -456,7 +466,7 @@ function lc(S){
  const sR=worst(SR,o=>Math.max(o.sc/(.6*fck),o.ss/360)),sQ=worst(SQ,o=>o.sc/(.45*fck)),wF=worst(SF,o=>o.wk),wQ=worst(SQ,o=>o.wk);
  const where=o=>o.w==='c'?(n>1?`campata ${o.i+1}`:'campata'):`appoggio ${SL(o.j)}`;
  const nm=k=>n>1||sg.length>1?` (${segName(md,k)})`:'',na=j=>` (appoggio ${SL(j)})`;
- const sp=worst(spans,s=>s.dok?s.Mp/s.MR:9),sx=worst(spans,s=>s.xc),su=worst(sups,s=>s.dok?s.Mn/s.MR:9),sd=worst(sups,s=>s.xn),fw=worst(fr,s=>s.u),fw2=worst(fr,s=>s.u2);
+ const sp=worst(spans,s=>s.dok?s.Mp/s.MR:9),sx=worst(spans,s=>s.xc),su=worst(sups,s=>s.dok?s.Mn/s.MR:9),sd=worst(sups,s=>s.xn),fw=worst(fr,s=>s.u),fw2=tzm==='pos'?worst(tzr,s=>s.u2):worst(fr,s=>s.u2);
  const sh=sups.flatMap(s=>[s.L,s.R].filter(Boolean).map(e=>({j:s.j,tw:s.tw,bn:s.bn,lb:s.lb,...e,u:e.a>0?e.V/e.VRF:e.V/e.VR}))),vw=worst(sh,s=>s.u);
  const C=[
   ck('Spessore minimo del solaio',`h = ${h} cm ≥ max(Lmax/25; 12) = ${f(Math.max(Lmax*4,12),1)} cm (criterio di predimensionamento)`,Math.max(Lmax*4,12)/h),
@@ -469,7 +479,7 @@ function lc(S){
   ck('Duttilità agli appoggi'+na(sd.j),`x/d = ${f(sd.xn/d,2)} ≤ 0,45${sd.fpM?' (con fascia piena)':''}`,(sd.xn/d)/.45),
   ck('Taglio al filo degli appoggi'+na(vw.j),(vw.a>0?`VEd = ${f(vw.V)} kN > VRd,c travetto = ${f(vw.VR)} kN (${bs(vw.bn)} superiori), serve una fascia piena di ${f(vw.a*100,0)} cm ${vw.cn}: VRd,c = ${f(vw.VRF)} kN ≥ VEd`:`VEd = ${f(vw.V)} kN ≤ VRd,c = ${f(vw.VR)} kN con ${bs(vw.bn)} superiori (EC2 §6.2.2)`)+(vw.c?'':`; barre superiori ${f(vw.lt*100,0)} cm ≥ a/2 + lbd + d = ${f(vw.need*100,0)} cm (NTC §4.1.2.3.5.1)`),Math.max(vw.u,vw.c?0:vw.need/vw.lt)),
   ck('Freccia a lungo termine'+nm(fw.k),`f = ${f(fw.w,1)} mm ≤ ${sg[fw.k].k==='s'?'L/250':'2·Ls/250'} = ${f(fw.lim,1)} mm`,fw.u),
-  ...(trz?[ck('Freccia dopo la posa dei tramezzi'+nm(fw2.k),`Δf = ${f(fw2.dw,1)} mm ≤ ${sg[fw2.k].k==='s'?'L/500':'2·Ls/500'} = ${f(fw2.lim2,1)} mm (Circolare §C4.1.2.2.2)`,fw2.u2)]:[]),
+  ...(trz?[ck('Freccia dopo la posa dei tramezzi'+(tzm==='pos'?` (tramezzo ${fw2.j+1}, x = ${f(fw2.x)} m${n>1||sg.length>1?', '+segName(md,fw2.k):''})`:nm(fw2.k)),`Δf = ${f(fw2.dw,1)} mm${tzm==='pos'?' sotto il tramezzo':''} ≤ ${sg[fw2.k].k==='s'?'L/500':'2·Ls/500'} = ${f(fw2.lim2,1)} mm (Circolare §C4.1.2.2.2)`,fw2.u2)]:[]),
   ck('Tensioni in esercizio',`σc = ${f(sR.sc,1)} MPa ≤ 0,60·fck e σs = ${f(sR.ss,0)} MPa ≤ 0,80·fyk (caratteristica, ${where(sR)}); σc = ${f(sQ.sc,1)} MPa ≤ 0,45·fck (quasi permanente, ${where(sQ)})`,Math.max(sR.sc/(.6*fck),sR.ss/360,sQ.sc/(.45*fck))),
   ck('Apertura delle fessure',`wk = ${f(wF.wk,2)} mm ≤ 0,40 (frequente, ${where(wF)}); wk = ${f(wQ.wk,2)} mm ≤ 0,30 (quasi permanente)`,Math.max(wF.wk/.4,wQ.wk/.3))];
  if(dl<1){const rs=sups.filter(s=>s.red);
@@ -478,7 +488,7 @@ function lc(S){
  if(md.lost)C.push(ck('Carichi lineari',`${md.lost} carico/i fuori dal solaio: controlla le posizioni`,9));
  if(ld.Gw>5)C.push(ck('Tramezzi',`G = ${f(ld.Gw)} kN/m > 5 kN/m: il carico ripartito non è ammesso, inserire le pareti come carichi lineari (NTC §3.1.3)`,9));
  const spr=fr.filter(s=>sg[s.k].k==='s');
- const qqp=G1+ld.G2+ld.Qqp,X={I,fck,fcd,fyd,fctm,fctd,fbd,eta1,lbd,Ec,Ee,ne,d,hm,b,bw,sf,Mlim,I1,I2,I2n,yG,McP,McN,xI:x,xn2,qqp,vr,mrd,sp,su,vw,fw,fw2,sx,sd,trz,P0,cmb,SR,SF,SQ,sR,sQ,wF,wQ,Qf,where};
+ const qqp=G1+ld.G2+ld.Qqp,X={I,fck,fcd,fyd,fctm,fctd,fbd,eta1,lbd,Ec,Ee,ne,d,hm,b,bw,sf,Mlim,I1,I2,I2n,yG,McP,McN,xI:x,xn2,qqp,vr,mrd,sp,su,vw,fw,fw2,sx,sd,trz,tzm,tzr,P0,cmb,SR,SF,SQ,sR,sQ,wF,wQ,Qf,where};
  skp(C,S);
  return{t:'lc',md,Ls,n,E,h,G1,...ld,qu,qt,dl,spans,sups,bpG,bnG,fr,wsh,X,C,ok:C.every(c=>c.ok),asmin,rat:Math.min(...spr.map(s=>s.L*1000/s.w))};
 }
@@ -870,7 +880,7 @@ let R0=null;
 const loadTxt=r=>[...S.lay.map(l=>`${l.n}: ${l.s>0?`${f(l.s,1)} cm × ${f(l.g,2)} kN/m³ = `:''}${f(lw(l))} kN/m² (${l.o==='i'?'intradosso':'estradosso'})`),
  `G₂,₁ stratigrafia = ${f(r.G2a)} kN/m²; G₂,₂ tramezzi = ${f(r.G2b)} kN/m²; G₂ = ${f(r.G2)} kN/m²; G₁ = ${f(r.G1)} kN/m²`,
  `Q₁ = ${f(r.Q1)} kN/m² (${r.ct.n})${r.Q2>0?`; Q₂ = ${f(r.Q2)} kN/m² (${r.c2.n})`:''}`,
- ...(S.pl.length?[`Carichi lineari trasversali: ${S.pl.map(p=>`${p.t} ${f(p.P)} kN/m a x = ${f(p.x)} m da A`).join('; ')} (per ${r.t==='lc'?'travetto':'trave'} × interasse)`]:[]),
+ ...(S.pl.length?[`Carichi lineari trasversali: ${S.pl.map(p=>`${p.t}${p.tz?' (tramezzo)':''} ${f(p.P)} kN/m a x = ${f(p.x)} m da A`).join('; ')} (per ${r.t==='lc'?'travetto':'trave'} × interasse)`]:[]),
  ...(r.dl<1?[`Ridistribuzione dei momenti agli appoggi intermedi e incastri: ${f((1-r.dl)*100,0)}% (δ = ${f(r.dl,2)})`]:[]),
  `Combinazioni con alternanza dei carichi variabili e permanenti sfavorevoli (1,3/1,5) o favorevoli (1,0/0,8)`,
  `SLU: 1,3·G₁ + 1,5·G₂ + 1,5·${r.Q2>0?(r.lead===1?`(Q₁ + ${f(r.c2.p[0],1)}·Q₂)`:`(Q₂ + ${f(r.ct.p[0],1)}·Q₁)`):'Q₁'} = ${f(r.qu)} kN/m², pari a ${f(r.qt)} kN/m per ${r.t==='lc'?'travetto':'trave'}`];
@@ -1151,7 +1161,7 @@ function relaz(r){
  TB(['','Categoria (NTC tab. 3.1.II)','q_k [kN/m²]','ψ_0','ψ_1','ψ_2'],[[`Q_{k1}`,me(ct.n),f(r.Q1),f(ct.p[0],1),f(ct.p[1],1),f(ct.p[2],1)],...(r.Q2>0?[[`Q_{k2}`,me(c2.n),f(r.Q2),f(c2.p[0],1),f(c2.p[1],1),f(c2.p[2],1)]]:[])],'llrrrr',[.1,.45,.15,.1,.1,.1]);
  if(S.pl.length){h2('Carichi lineari trasversali');
   P(`Linee di carico perpendicolari ai ${lc?'travetti':'travi'} (tramezzi pesanti, pareti, parapetti). Su ogni ${el} agiscono come forze concentrate P = p·i; la posizione x si misura dall'appoggio A.`);
-  TB(['N.','Tipo','x [m]','p [kN/m]','P = p·i [kN]'],S.pl.map((p,j)=>[String(j+1),p.t==='Q'?'variabile':'permanente',f(p.x),f(p.P),f(p.P*I)]),'lcrrr',[.1,.3,.2,.2,.2]);}
+  TB(['N.','Tipo','x [m]','p [kN/m]','P = p·i [kN]'],S.pl.map((p,j)=>[String(j+1),p.t==='Q'?'variabile':p.tz?'permanente, tramezzo':'permanente',f(p.x),f(p.P),f(p.P*I)]),'lcrrr',[.1,.3,.2,.2,.2]);}
 
  h1('Combinazioni di carico');
  const qs=r.Q2>0?(r.lead===1?`γ_Q·(Q_{k1} + ψ_{0,2}·Q_{k2})`:`γ_Q·(Q_{k2} + ψ_{0,1}·Q_{k1})`):'γ_Q·Q_{k1}',qn=r.Q2>0?(r.lead===1?`1,5·(${f(r.Q1)} + ${f(c2.p[0],1)}·${f(r.Q2)})`:`1,5·(${f(r.Q2)} + ${f(ct.p[0],1)}·${f(r.Q1)})`):`1,5·${f(r.Q1)}`;
@@ -1233,10 +1243,13 @@ function relaz(r){
    h2('Freccia dopo la posa dei tramezzi');
    P('Le tramezzature si fessurano se il solaio si deforma troppo dopo che sono state costruite. Il limite è L/500 (Circolare §C4.1.2.2.2) e riguarda solo la parte di freccia che si sviluppa dopo la loro posa. Si considerano tre fasi:');
    B.push({k:'ul',it:['*Disarmo:* il solaio porta il solo peso proprio G_1, con deformazione istantanea e modulo E_{cm} (calcestruzzo non ancora viscoso).','*Finiture:* si posano massetti, pavimenti e tramezzi.','*Lungo termine:* agiscono G_1 + G_2 + ψ_2·Q con viscosità (φ = 2) e fessurazione; anche la viscosità del peso proprio si sviluppa dopo la posa.']});
-   F([`Δf = f_∞(G_1 + G_2 + ψ_2·Q) − f_0(G_1)`,`Δf = ${f(w2.w,1)} − ${f(w2.w0,1)} = *${f(w2.dw,1)} mm* ${le(w2.u2)} ${md.sg[w2.k].k==='s'?'L/500':'2·L_s/500'} = ${f(w2.lim2,1)} mm`],off?null:vu(w2.u2));
+   const pos=X.tzm==='pos';
+   if(pos)P(`Il carico dei tramezzi non è ripartito: le pareti sono inserite come carichi lineari nelle loro posizioni reali (${X.tzr.length===1?'il carico marcato':'i carichi marcati'} come tramezzo). Si controlla quindi la freccia proprio sotto ciascun tramezzo, x_t, e non il massimo della campata; il limite resta riferito alla luce del tratto. In questa fase i carichi lineari si considerano posati dopo il disarmo.`);
+   F([pos?`Δf(x_t) = f_∞(x_t) − f_0(x_t)`:`Δf = f_∞(G_1 + G_2 + ψ_2·Q) − f_0(G_1)`,`Δf${pos?`(${f(w2.x)} m)`:''} = ${f(w2.w,1)} − ${f(w2.w0,1)} = *${f(w2.dw,1)} mm* ${le(w2.u2)} ${md.sg[w2.k].k==='s'?'L/500':'2·L_s/500'} = ${f(w2.lim2,1)} mm`],off?null:vu(w2.u2));
    if(off)P(NOTE_SK+' Si può giustificare, per esempio, quando i tramezzi sono in posizioni note e verificati a parte, sono leggeri o deformabili, o sono previsti giunti di desolidarizzazione.');
-   TB(['Tratto','f_∞ [mm]','f_0(G_1) [mm]','Δf [mm]','Limite [mm]','Esito'],r.fr.map(o=>[me(segName(md,o.k)).replace(/^./,c=>c.toUpperCase()),f(o.w,1),f(o.w0,1),f(o.dw,1),f(o.lim2,1),off?'esclusa':ok(o.u2)]),'lrrrrc',[.26,.14,.16,.14,.16,.14]);
-   if(w2.u2>1&&!off)P('Per rientrare nel limite si può aumentare l\'altezza del solaio, posare i tramezzi il più tardi possibile dopo il disarmo, ridurre i permanenti portati o usare tramezzi più deformabili (con giunti di desolidarizzazione).');}
+   if(pos)TB(['Tramezzo','x [m]','Tratto','f_∞ [mm]','f_0 [mm]','Δf [mm]','Limite [mm]','Esito'],X.tzr.map(o=>[`${o.j+1} (${f(o.P0)} kN/m)`,f(o.x),me(segName(md,o.k)).replace(/^./,c=>c.toUpperCase()),f(o.w,1),f(o.w0,1),f(o.dw,1),f(o.lim2,1),off?'esclusa':ok(o.u2)]),'lrlrrrrc',[.17,.09,.16,.11,.1,.11,.14,.12]);
+   else TB(['Tratto','f_∞ [mm]','f_0(G_1) [mm]','Δf [mm]','Limite [mm]','Esito'],r.fr.map(o=>[me(segName(md,o.k)).replace(/^./,c=>c.toUpperCase()),f(o.w,1),f(o.w0,1),f(o.dw,1),f(o.lim2,1),off?'esclusa':ok(o.u2)]),'lrrrrc',[.26,.14,.16,.14,.16,.14]);
+   if(w2.u2>1&&!off)P((pos?'Si può anche spostare il tramezzo verso un appoggio. ':'')+'Per rientrare nel limite si può aumentare l\'altezza del solaio, posare i tramezzi il più tardi possibile dopo il disarmo, ridurre i permanenti portati o usare tramezzi più deformabili (con giunti di desolidarizzazione).');}
 
   h1('Tensioni in esercizio e fessurazione');
   const bar=o=>o.w==='c'?r.spans[o.i].bp:r.sups[o.j].bn,bS=o=>o.neg?(r.sups[o.j].fpM?X.b:X.bw):X.b;
@@ -1647,7 +1660,7 @@ function drawPls(){
  $('#pls').innerHTML=S.pl.length?S.pl.map((p,j)=>`<div class="ly pl"><label>tipo<select id="pl${j}t" data-pj="${j}" data-pk="t"><option value="G"${p.t==='G'?' selected':''}>G perm.</option><option value="Q"${p.t==='Q'?' selected':''}>Q var.</option></select></label>
 <label>kN/m<input id="pl${j}P" data-pj="${j}" data-pk="P" type="number" inputmode="decimal" step="0.1" min="0" value="${p.P}"></label>
 <label>x da A (m)<input id="pl${j}x" data-pj="${j}" data-pk="x" type="number" inputmode="decimal" step="0.05" value="${p.x}"></label>
-<button type="button" class="x" data-pdel="${j}" aria-label="Elimina carico ${j+1}">×</button></div>`).join(''):'<p class="note" style="margin:0">Nessun carico lineare.</p>';
+<button type="button" class="x" data-pdel="${j}" aria-label="Elimina carico ${j+1}">×</button>${p.t==='G'?`<label class="tzc"><input type="checkbox" data-pj="${j}" data-pk="tz"${p.tz?' checked':''}> È un tramezzo: verifica la freccia in questo punto</label>`:''}</div>`).join(''):'<p class="note" style="margin:0">Nessun carico lineare.</p>';
 }
 function fill(){for(const k of SIMPLE){const el=document.getElementById(k);if(el)el.value=S[k]}drawLays();drawPls();vis()}
 function read(){
@@ -1660,7 +1673,7 @@ $('#ck').addEventListener('change',e=>{const k=e.target.dataset.skip;if(!k)retur
 let metaT;$('#meta').addEventListener('input',e=>{const t=e.target;if(!t.id)return;S[t.id]=t.value.slice(0,120);save();clearTimeout(metaT);metaT=setTimeout(()=>{render()},400)});
 $('#f').addEventListener('input',e=>{
  const t=e.target,ds=t.dataset;
- if(ds.pk){const p=S.pl[+ds.pj];if(!p)return;if(ds.pk==='t')p.t=t.value==='Q'?'Q':'G';else{const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;p[ds.pk]=ds.pk==='P'?Math.max(0,v):v}save();render();return}
+ if(ds.pk){const p=S.pl[+ds.pj];if(!p)return;if(ds.pk==='t'){p.t=t.value==='Q'?'Q':'G';if(p.t==='Q')p.tz=false;drawPls()}else if(ds.pk==='tz')p.tz=t.checked;else{const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;p[ds.pk]=ds.pk==='P'?Math.max(0,v):v}save();render();return}
  if(ds.k){const l=S.lay[+ds.j];if(!l)return;
   if(ds.k==='n')l.n=t.value.slice(0,60);else if(ds.k==='o')l.o=t.value==='i'?'i':'s';
   else{const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v)||v<0)return;
