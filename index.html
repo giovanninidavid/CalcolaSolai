@@ -1504,12 +1504,16 @@ function ifc(r){
   return mk(cls,name,E(`IFCEXTRUDEDAREASOLID(${prof},${pos},${Zd},${Rn(len)})`),'SweptSolid',pt,g)};
  const bar=(name,d,x1,x2,y,z)=>mk('IFCREINFORCINGBAR',name,E(`IFCSWEPTDISKSOLID(${E(`IFCPOLYLINE((${P3(x1,y,z)},${P3(x2,y,z)}))`)},${Rn(d/2)},$,$,$)`),'AdvancedSweptSolid',`'B450C',${Rn(d)},${(Math.PI*d*d/4e6).toExponential(4).toUpperCase()},${Rn(x2-x1)},.MAIN.,.TEXTURED.`,'B450C');
  const q=qty(r),md=r.md,Lt=q.Lt*1000,mm=x=>x*1000;let main,hS;
- const PL=r.P,HW=500,Yc=PL&&!r.trap?mm((PL.t1/2+S.B-PL.t2/2)/2):q.Bm/2,Yw=PL&&!r.trap?mm(S.B-PL.t1/2-PL.t2/2):q.Bm;
+ const PL=r.P,HW=500,exW=w=>!!w&&w.s==='e'&&r.t==='lc',wJ=j=>PL&&PL.W?PL.W.find(o=>o.dir==='y'&&o.j===j):null;
+ const XS0=!r.trap&&PL&&exW(wJ(0))&&!(md.cL>0)?mm(PL.Xs[0]+PL.tA/2):0,XS1=!r.trap&&PL&&exW(wJ(PL.n))&&!(md.cR>0)?mm(PL.Xs[PL.n]-PL.tB/2):Lt,LS=XS1-XS0,Yc=PL&&!r.trap?mm((PL.t1/2+S.B-PL.t2/2)/2):q.Bm/2,Yw=PL&&!r.trap?mm(S.B-PL.t1/2-PL.t2/2):q.Bm;
  // muri per 50 cm sotto il solaio, cordoli, travi di bordo e code di rondine, dalla pianta delle carpenterie
  const walls=()=>{if(!PL)return;const hc=mm(PL.hc),hs=mm(PL.hS),wm=w=>w.s==='e'?'Muratura esistente':'Muratura nuova';
   const rc=(x1,y1,x2,y2)=>[[mm(Math.min(x1,x2)),mm(Math.min(y1,y2))],[mm(Math.max(x1,x2)),mm(Math.min(y1,y2))],[mm(Math.max(x1,x2)),mm(Math.max(y1,y2))],[mm(Math.min(x1,x2)),mm(Math.max(y1,y2))]];
   if(r.trap){let kc=0,kd=0;PL.sh.forEach(o=>{const pts=o.p.map(u=>[mm(u[0]),mm(u[1])]);
-    if(o.L==='MURI'){const w=PL.W.find(w=>Math.hypot(w.a[0]-o.p[0][0],w.a[1]-o.p[0][1])<1e-6);PG('IFCWALL',w?w.nm:'Muro','.SOLIDWALL.',pts,-HW,HW,w?wm(w):'Muratura')}
+    if(o.L==='MURI'){const w=PL.W.find(w=>Math.hypot(w.a[0]-o.p[0][0],w.a[1]-o.p[0][1])<1e-6);PG('IFCWALL',w?w.nm:'Muro','.SOLIDWALL.',pts,-HW,HW,w?wm(w):'Muratura');
+     if(w&&w.s==='e'){const K=w.coda,pt=(u,v)=>[mm(w.a[0]+w.u[0]*u+w.n[0]*v),mm(w.a[1]+w.u[1]*u+w.n[1]*v)];
+      const up=K?[pt(0,0),...K.pos.flatMap(u=>[pt(u-K.bm/2,0),pt(u-K.bi/2,K.p),pt(u+K.bi/2,K.p),pt(u+K.bm/2,0)]),pts[1],pts[2],pts[3]]:pts;
+      WUP(w.nm+' (sopra il piano di imposta)',wm(w),K?up:null,pts,0,hs)}}
     else if(o.L==='CORDOLI')PG('IFCBEAM',`${PL.lc?'Cordolo o trave di bordo':'Cordolo'} ${++kc}`,'.BEAM.',pts,0,hc,PL.cl);
     else if(o.L==='CODE_RONDINE'&&o.t==='poly')PG('IFCBUILDINGELEMENTPROXY',`Coda di rondine ${++kd}`,'.ELEMENT.',pts,0,hs,PL.cl)});return}
   const B=S.B,Xs=PL.Xs,n=PL.n,xa=Xs[0]+PL.tA/2,xb=Xs[n]-PL.tB/2,ya=PL.t1/2,yb=B-PL.t2/2;
@@ -1517,6 +1521,12 @@ function ifc(r){
    // impronta del muro: i muri di testata corrono per tutta la larghezza, quelli laterali e di spina tra i fili interni
    const fp=V?(w.end?rc(w.x-t/2,-PL.t1/2,w.x+t/2,B+PL.t2/2):rc(w.x-t/2,ya,w.x+t/2,yb)):rc(xa,w.y-t/2,xb,w.y+t/2);
    PG('IFCWALL',w.nm,'.SOLIDWALL.',fp,-HW,HW,wm(w));
+   if(w.s==='e'){const nm=w.nm+' (sopra il piano di imposta)';
+    if(w.brec)WUP(nm,wm(w),null,fp,hc,hs);
+    else if(w.coda&&w.inner.length===1){const K=w.coda,f=w.inner[0],sg=V?(f<w.x?1:-1):(f<w.y?1:-1),d=f+sg*K.p,o=f+sg*t,a=V?(w.end?-PL.t1/2:ya):xa,b=V?(w.end?B+PL.t2/2:yb):xb;
+     const Pq=[[a,f],...K.pos.flatMap(u=>[[u-K.bm/2,f],[u-K.bi/2,d],[u+K.bi/2,d],[u+K.bm/2,f]]),[b,f],[b,o],[a,o]].map(q=>V?[mm(q[1]),mm(q[0])]:[mm(q[0]),mm(q[1])]);
+     WUP(nm,wm(w),Pq,fp,0,hs)}
+    else WUP(nm,wm(w),null,fp,0,hs)}
    // per ogni faccia interna: verso che entra nel muro
    const faces=w.inner.map(f=>({f,sg:V?(f<w.x?1:-1):(f<w.y?1:-1)}));
    if(w.cord){const b=w.cord.b,f=faces.length===1?faces[0]:null;
@@ -1526,6 +1536,9 @@ function ifc(r){
    if(w.edge)faces.forEach(o=>PG('IFCBEAM',`Trave di bordo ${w.nm.toLowerCase()}`,'.BEAM.',V?rc(o.f,ya,o.f-o.sg*w.edge.b,yb):rc(xa,o.f,xb,o.f-o.sg*w.edge.b),0,hs,PL.cl));
    if(w.coda){const K=w.coda;faces.forEach(o=>K.pos.forEach((u,q)=>{const d=o.f+o.sg*K.p,pts=V?[[o.f,u-K.bm/2],[d,u-K.bi/2],[d,u+K.bi/2],[o.f,u+K.bm/2]]:[[u-K.bm/2,o.f],[u-K.bi/2,d],[u+K.bi/2,d],[u+K.bm/2,o.f]];
     PG('IFCBUILDINGELEMENTPROXY',`Coda di rondine ${w.nm.toLowerCase()} ${q+1}`,'.ELEMENT.',pts.map(u=>[mm(u[0]),mm(u[1])]),0,hs,PL.cl)}))}})};
+ const PS=(pts,z0,th)=>E(`IFCEXTRUDEDAREASOLID(${E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${E(`IFCPOLYLINE((${[...pts,pts[0]].map(u=>E(`IFCCARTESIANPOINT((${Rn(u[0])},${Rn(u[1])}))`)).join(',')}))`)})`)},${E(`IFCAXIS2PLACEMENT3D(${P3(0,0,z0)},$,$)`)},${Zd},${Rn(th)})`);
+ // muro esistente sopra il piano di imposta: con le tasche delle code nello spessore del solaio, pieno per i 50 cm sopra
+ const WUP=(nm,mat,cut,full,z0,hs)=>mk('IFCWALL',nm,cut?`${PS(cut,z0,hs-z0)},${PS(full,hs,HW)}`:PS(full,z0,hs+HW-z0),'SweptSolid','.SOLIDWALL.',mat);
  const PG=(cls,name,pt,pts,z0,th,gm)=>mk(cls,name,E(`IFCEXTRUDEDAREASOLID(${E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${E(`IFCPOLYLINE((${[...pts,pts[0]].map(u=>E(`IFCCARTESIANPOINT((${Rn(u[0])},${Rn(u[1])}))`)).join(',')}))`)})`)},${E(`IFCAXIS2PLACEMENT3D(${P3(0,0,z0)},$,$)`)},${Zd},${Rn(th)})`),'SweptSolid',pt,gm);
  // pianta trapezoidale: file di pignatte fra i travetti, chiuse in testa dalle fasce piene; le estremità seguono i muri inclinati
  const blk=(g,b0,hl)=>{const T=g.tr,bE=.25,hasE=e=>!!(PL&&PL.W&&PL.W[e]&&PL.W[e].edge),shE=e=>hasE(e)?bE/Math.max(Math.abs(g.line(e,0).n[0]),.2):0;
@@ -1545,7 +1558,7 @@ function ifc(r){
  if(r.trap){const g=r.trap,poly2=E(`IFCPOLYLINE((${[...g.P,g.P[0]].map(u=>E(`IFCCARTESIANPOINT((${Rn(mm(u[0]))},${Rn(mm(u[1]))}))`)).join(',')}))`);
   TS=(cls,name,pt,z0,th,gm)=>mk(cls,name,E(`IFCEXTRUDEDAREASOLID(${E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${poly2})`)},${E(`IFCAXIS2PLACEMENT3D(${P3(0,0,z0)},$,$)`)},${Zd},${Rn(th)})`),'SweptSolid',pt,gm);
   if(r.t==='lc'){const b0=S.b0*10,hl=S.hl*10,s=S.s*10;hS=hl+s;main=TS('IFCSLAB','Soletta','.FLOOR.',hl,s,S.cls);
-   g.tr.forEach((t,k)=>{const yc=mm(t.y),x0=mm(t.Xa),x1=mm(t.Xb),q2=g.bands[t.b].r,bp=q2.spans[0].bp;box('IFCBEAM',`Travetto ${k+1} (zona ${t.b+1})`,'.JOIST.',x0,yc,hl/2,b0,hl,x1-x0,S.cls);
+   g.tr.forEach((t,k)=>{const yc=mm(t.y),x0=mm(exW(PL&&PL.W&&PL.W[t.ea])?t.xa:t.Xa),x1=mm(exW(PL&&PL.W&&PL.W[t.eb])?t.xb:t.Xb),q2=g.bands[t.b].r,bp=q2.spans[0].bp;box('IFCBEAM',`Travetto ${k+1} (zona ${t.b+1})`,'.JOIST.',x0,yc,hl/2,b0,hl,x1-x0,S.cls);
     for(let j=0;j<bp.n;j++)bar(`Travetto ${k+1} - inferiore Ø${bp.d}`,bp.d,x0+30,x1-30,yc-b0/2+b0/(bp.n+1)*(j+1),S.c*10);
     q2.sups.forEach((sp,jj)=>{const lt=mm(jj?sp.L.lt:sp.R.lt);for(let j=0;j<sp.bn.n;j++)bar(`Travetto ${k+1} - ${jj?'destra':'sinistra'} - superiore Ø${sp.bn.d}`,sp.bn.d,jj?x1-lt:x0+30,jj?x1-30:x0+lt,yc-b0/2+b0/(sp.bn.n+1)*(j+1),hl+s-S.c*10)})});
    blk(g,b0,hl)}
@@ -1554,10 +1567,10 @@ function ifc(r){
   const b0=S.b0*10,hl=S.hl*10,s=S.s*10,Ys=PL.ys.map(mm),ya=mm(PL.ya),yb=mm(PL.yb);hS=hl+s;
   // distanza dall'asse dell'appoggio j al primo laterizio: metà muro, più la trave di bordo se il muro è esistente
   const cl=j=>{if(j<0)return 0;const w=PL.W.find(o=>o.dir==='y'&&o.j===j);return w?mm(w.t/2+(w.edge?w.edge.b:0)):0};
-  main=box('IFCSLAB','Soletta','.FLOOR.',0,Yc,hl+s/2,Yw,s,Lt,S.cls);
-  for(let k=0;k<Ys.length;k++){const yc=Ys[k];box('IFCBEAM',`Travetto ${k+1}`,'.JOIST.',0,yc,hl/2,b0,hl,Lt,S.cls);
-   r.spans.forEach((sp,i)=>{for(let j=0;j<sp.bp.n;j++)bar(`Travetto ${k+1} - campata ${i+1} - inferiore Ø${sp.bp.d}`,sp.bp.d,Math.max(0,mm(sp.x0)-150),Math.min(Lt,mm(sp.x0+sp.L)+150),yc-b0/2+b0/(sp.bp.n+1)*(j+1),S.c*10+(i%2)*sp.bp.d)});
-   r.sups.forEach(sp=>{for(let j=0;j<sp.bn.n;j++){const y=yc-b0/2+b0/(sp.bn.n+1)*(j+1);bar(`Travetto ${k+1} - appoggio ${SL(sp.j)} - superiore Ø${sp.bn.d}`,sp.bn.d,Math.max(30,mm(sp.x)-(sp.L?mm(sp.L.lt):150)),Math.min(Lt-30,mm(sp.x)+(sp.R?mm(sp.R.lt):150)),y,hl+s-S.c*10)}})}
+  main=box('IFCSLAB','Soletta','.FLOOR.',XS0,Yc,hl+s/2,Yw,s,LS,S.cls);
+  for(let k=0;k<Ys.length;k++){const yc=Ys[k];box('IFCBEAM',`Travetto ${k+1}`,'.JOIST.',XS0,yc,hl/2,b0,hl,LS,S.cls);
+   r.spans.forEach((sp,i)=>{for(let j=0;j<sp.bp.n;j++)bar(`Travetto ${k+1} - campata ${i+1} - inferiore Ø${sp.bp.d}`,sp.bp.d,Math.max(XS0+30,mm(sp.x0)-150),Math.min(XS1-30,mm(sp.x0+sp.L)+150),yc-b0/2+b0/(sp.bp.n+1)*(j+1),S.c*10+(i%2)*sp.bp.d)});
+   r.sups.forEach(sp=>{for(let j=0;j<sp.bn.n;j++){const y=yc-b0/2+b0/(sp.bn.n+1)*(j+1);bar(`Travetto ${k+1} - appoggio ${SL(sp.j)} - superiore Ø${sp.bn.d}`,sp.bn.d,Math.max(XS0+30,mm(sp.x)-(sp.L?mm(sp.L.lt):150)),Math.min(XS1-30,mm(sp.x)+(sp.R?mm(sp.R.lt):150)),y,hl+s-S.c*10)}})}
   for(let k=0;k<=Ys.length;k++){const y1=k?Ys[k-1]+b0/2:ya,y2=k<Ys.length?Ys[k]-b0/2:yb;if(y2<=y1)continue;const yc=(y1+y2)/2,w=y2-y1;
    md.sg.forEach((sg,g)=>{const [jl,jr]=md.ssup(g),a0=jl>=0&&r.sups[jl].R?mm(r.sups[jl].R.a):0,a1=jr>=0&&r.sups[jr].L?mm(r.sups[jr].L.a):0,x0=mm(sg.x0),x1=mm(sg.x0+sg.L),nm=segName(md,g);
     const c0=cl(jl),c1=cl(jr),A0=Math.max(a0,c0),A1=Math.max(a1,c1);
@@ -1569,8 +1582,8 @@ function ifc(r){
   main=box('IFCPLATE','Tavolato','.SHEET.',0,Yc,hh+t/2,Yw,t,Lt,'C24');
   PL.ys.forEach((y,k)=>box('IFCBEAM',`Trave ${k+1} ${S.wb}x${S.wh}`,'.JOIST.',0,mm(y),hh/2,b,hh,Lt,S.mat))}
  walls();
- let zt=hS;for(const l of [...S.lay.filter(l=>l.o!=='i'&&l.s>0)].reverse()){const t=l.s*10;{const pt=kind(l.n)==='iso'?'.INSULATION.':'.FLOORING.';TS?TS('IFCCOVERING',l.n,pt,zt,t,l.n):box('IFCCOVERING',l.n,pt,0,Yc,zt+t/2,Yw,t,Lt,l.n)}zt+=t}
- let zb=0;for(const l of S.lay.filter(l=>l.o==='i'&&l.s>0)){const t=l.s*10;TS?TS('IFCCOVERING',l.n,'.CEILING.',zb-t,t,l.n):box('IFCCOVERING',l.n,'.CEILING.',0,Yc,zb-t/2,Yw,t,Lt,l.n);zb-=t}
+ let zt=hS;for(const l of [...S.lay.filter(l=>l.o!=='i'&&l.s>0)].reverse()){const t=l.s*10;{const pt=kind(l.n)==='iso'?'.INSULATION.':'.FLOORING.';TS?TS('IFCCOVERING',l.n,pt,zt,t,l.n):box('IFCCOVERING',l.n,pt,XS0,Yc,zt+t/2,Yw,t,LS,l.n)}zt+=t}
+ let zb=0;for(const l of S.lay.filter(l=>l.o==='i'&&l.s>0)){const t=l.s*10;TS?TS('IFCCOVERING',l.n,'.CEILING.',zb-t,t,l.n):box('IFCCOVERING',l.n,'.CEILING.',XS0,Yc,zb-t/2,Yw,t,LS,l.n);zb-=t}
  E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${els.join(',')}),${sto})`);
  for(const g in grp){const m=E(`IFCMATERIAL(${X(g)},$,$)`);E(`IFCRELASSOCIATESMATERIAL(${G()},$,$,$,(${grp[g].join(',')}),${m})`)}
  const pv=(n,v,txt)=>E(`IFCPROPERTYSINGLEVALUE(${X(n)},$,${typeof v==='number'?`IFCREAL(${Rn(v)})`:`${txt?'IFCTEXT':'IFCLABEL'}(${X(v)})`},$)`);
