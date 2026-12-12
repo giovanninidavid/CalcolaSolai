@@ -277,6 +277,7 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 <label class="w">Inclinazione definita da<select id="t_md"><option value="p">Pendenza delle falde</option><option value="h">Altezza del colmo</option></select></label>
 <label class="ttp">Pendenza (%)<input id="t_pd" type="number" inputmode="decimal" step="1" min="5" max="100"></label>
 <label class="tth">Estradosso del colmo sull'imposta (m)<input id="t_hc" type="number" inputmode="decimal" step="0.05" min="0.2" max="9"></label>
+<label>Sporto laterale oltre i timpani (m)<input id="t_sl" type="number" inputmode="decimal" step="0.05" min="0" max="1.5"></label>
 <label>Sporto di gronda in pianta (m)<input id="t_sp" type="number" inputmode="decimal" step="0.05" min="0" max="1.5"></label>
 <label>Campate del colmo<select id="t_nc"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
 <p class="note w" style="margin:0" id="ttg"></p>
@@ -298,18 +299,20 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 <fieldset data-t="tt"><legend>Travetti e banchine</legend>
 <label>Legno di travetti e banchine<select id="t_tm"></select></label>
 <label>Interasse travetti (cm)<input id="t_ti" type="number" inputmode="decimal" step="5" min="30" max="120"></label>
-<label>Base travetti (cm)<input id="t_tb" type="number" inputmode="decimal" step="1" min="5" max="30"></label>
-<label>Altezza travetti (cm)<input id="t_th" type="number" inputmode="decimal" step="1" min="8" max="40"></label>
+<label>Base travetti (cm)<select id="t_tb"></select></label>
+<label>Altezza travetti (cm)<select id="t_th"></select></label>
 <label>Tavolato (cm)<input id="t_tv" type="number" inputmode="decimal" step="0.5" min="1.5" max="5"></label>
-<label>Banchina, base (cm)<input id="t_bb" type="number" inputmode="decimal" step="1" min="8" max="30"></label>
-<label>Banchina, altezza (cm)<input id="t_bh" type="number" inputmode="decimal" step="1" min="6" max="30"></label>
+<label>Banchina, base (cm)<select id="t_bb"></select></label>
+<label>Banchina, altezza (cm)<select id="t_bh"></select></label>
 <label class="w">Appoggio della banchina<select id="t_bm"><option value="c">Continuo sul cordolo</option><option value="p">Su appoggi puntuali</option></select></label>
+<p class="note w" style="margin:0">Le sezioni proposte sono quelle commerciali: massiccio KVH, bilama e trilama, lamellare con lamelle da 40 mm.</p>
 <label class="ttb">Interasse degli appoggi (m)<input id="t_bl" type="number" inputmode="decimal" step="0.05" min="0.5" max="6"></label>
 </fieldset>
 <fieldset data-t="tt"><legend>Trave di colmo</legend>
 <label class="w">Legno del colmo<select id="t_cm"></select></label>
-<label>Base (cm)<input id="t_cb" type="number" inputmode="decimal" step="1" min="8" max="30"></label>
-<label>Altezza (cm)<input id="t_ch" type="number" inputmode="decimal" step="2" min="12" max="100"></label>
+<p class="note w" style="margin:0" id="ttlam"></p>
+<label>Base (cm)<select id="t_cb"></select></label>
+<label>Altezza (cm)<select id="t_ch"></select></label>
 <label>Lunghezza d'appoggio (cm)<input id="t_ca" type="number" inputmode="decimal" step="1" min="8" max="60"></label>
 </fieldset>
 <fieldset><legend>&nbsp;</legend><button type="button" class="btn w" id="rst">Ripristina valori di esempio</button></fieldset>
@@ -357,7 +360,13 @@ let S={...D,lay:D.lay.map(o=>({...o}))};
 /* ---------- tetto in legno a due falde ---------- */
 // resistenze a compressione e modulo al 5% (EN 338, EN 14080)
 const WX={C24:{fc:21,fc90:2.5,E05:7400},C30:{fc:23,fc90:2.7,E05:8000},GL24h:{fc:24,fc90:2.5,E05:9600},GL28h:{fc:28,fc90:2.5,E05:10500}};
-const wx=k=>WX[k]||{fc:21,fc90:2.5,E05:WOOD[k].E*.67};
+const wx=k=>WX[k==='DUO'?'C24':k]||{fc:21,fc90:2.5,E05:WOOD[k].E*.67};
+// legni del tetto e sezioni commerciali: massiccio KVH, bilama/trilama (massiccio incollato), lamellare con lamelle da 40 mm
+const WT={C24:{...WOOD.C24,n:'C24 – massiccio KVH',k:'m'},C30:{...WOOD.C30,n:'C30 – massiccio KVH',k:'m'},DUO:{...WOOD.C24,n:'C24 – bilama / trilama',k:'d'},GL24h:{...WOOD.GL24h,n:'GL24h – lamellare',k:'g'},GL28h:{...WOOD.GL28h,n:'GL28h – lamellare',k:'g'}};
+const SEZ={m:{b:[6,8,10,12,14,16,20,24],h:[8,10,12,14,16,18,20,22,24]},d:{b:[8,10,12,14,16,18,20,24],h:[10,12,14,16,18,20,22,24,26]},g:{b:[8,10,12,14,16,18,20,22,24],h:Array.from({length:28},(_,j)=>12+4*j)}};
+const ML=(k,b)=>k==='DUO'?(b>16?'trilama C24':'bilama C24'):k;
+const LAM=(k,h)=>WT[k].k==='g'?` (${Math.round(h/4)} lamelle da 40 mm)`:'';
+const snap=(v,l)=>l.find(x=>x>=v-1e-9)??l[l.length-1];
 // neve, NTC 2018 §3.4: zone e valori caratteristici al suolo
 const NZ={IA:{n:'I – Alpina',q:1.5,a:1.39,d:728},IM:{n:'I – Mediterranea',q:1.5,a:1.35,d:602},II:{n:'II',q:1,a:.85,d:481},III:{n:'III',q:.6,a:.51,d:481}};
 const PROV={IA:'Aosta,Belluno,Bergamo,Biella,Bolzano,Brescia,Como,Cuneo,Lecco,Pordenone,Sondrio,Torino,Trento,Udine,Verbano-Cusio-Ossola,Vercelli,Vicenza',
@@ -370,11 +379,11 @@ const qskF=(z,as)=>as<=200?NZ[z].q:NZ[z].a*(1+(as/NZ[z].d)**2);
 const mu1=a=>a<=30?.8:a<60?.8*(60-a)/30:0;
 const CEX={v:{n:'Battuta dai venti',c:.9},n:{n:'Normale',c:1},r:{n:'Riparata',c:1.1}};
 const MANTO={cp:{n:'Coppi',g:.6},tp:{n:'Tegole portoghesi',g:.45},tm:{n:'Tegole marsigliesi',g:.45},ca:{n:'Tegole canadesi su OSB',g:.2},lm:{n:'Lamiera o pannello sandwich',g:.15},ls:{n:'Lose in pietra',g:1.2}};
-const DT={md:'p',lw:8,lb:10,pd:35,hc:1.6,sp:.6,pr:'Bergamo',zn:'a',as:250,ce:'n',mn:'cp',gi:.35,ga:0,qh:.5,tm:'C24',tb:10,th:20,ti:60,tv:2.5,cm:'GL24h',cb:16,ch:36,nc:2,ca:30,bm:'c',bb:14,bh:12,bl:2,cl:2};
-const RT={lw:[3,20],lb:[2,40],pd:[5,100],hc:[.2,9],sp:[0,1.5],as:[0,2500],gi:[0,3],ga:[0,3],qh:[0,2],tb:[5,30],th:[8,40],ti:[30,120],tv:[1.5,5],cb:[8,30],ch:[12,100],nc:[1,6],ca:[8,60],bb:[8,30],bh:[6,30],bl:[.5,6],cl:[1,3]};
+const DT={md:'p',lw:8,lb:10,sl:.5,pd:35,hc:1.6,sp:.6,pr:'Bergamo',zn:'a',as:250,ce:'n',mn:'cp',gi:.35,ga:0,qh:.5,tm:'C24',tb:10,th:20,ti:60,tv:2.5,cm:'GL24h',cb:16,ch:36,nc:2,ca:30,bm:'c',bb:14,bh:12,bl:2,cl:2};
+const RT={lw:[3,20],lb:[2,40],sl:[0,1.5],pd:[5,100],hc:[.2,9],sp:[0,1.5],as:[0,2500],gi:[0,3],ga:[0,3],qh:[0,2],tb:[5,30],th:[8,40],ti:[30,120],tv:[1.5,5],cb:[8,30],ch:[12,120],nc:[1,6],ca:[8,60],bb:[8,30],bh:[6,30],bl:[.5,6],cl:[1,3]};
 function saneT(o){o=o&&typeof o==='object'?o:{};const T={};
  for(const k in DT){const d=DT[k];if(typeof d==='number'){const v=+o[k];T[k]=isFinite(v)?Math.min(RT[k][1],Math.max(RT[k][0],v)):d}else T[k]=o[k]==null?d:String(o[k])}
- if(T.md!=='h')T.md='p';if(!PZ[T.pr])T.pr=DT.pr;if(!NZ[T.zn])T.zn='a';if(!CEX[T.ce])T.ce='n';if(!MANTO[T.mn])T.mn='cp';if(!WOOD[T.tm])T.tm='C24';if(!WOOD[T.cm])T.cm='GL24h';if(T.bm!=='p')T.bm='c';
+ if(T.md!=='h')T.md='p';if(!PZ[T.pr])T.pr=DT.pr;if(!NZ[T.zn])T.zn='a';if(!CEX[T.ce])T.ce='n';if(!MANTO[T.mn])T.mn='cp';if(!WT[T.tm])T.tm='C24';if(!WT[T.cm])T.cm='GL24h';for(const[m,bk,hk]of[[T.tm,'tb','th'],[T.tm,'bb','bh'],[T.cm,'cb','ch']]){const z=SEZ[WT[m].k];T[bk]=snap(T[bk],z.b);T[hk]=snap(T[hk],z.h)}if(T.bm!=='p')T.bm='c';
  T.nc=Math.round(T.nc);T.cl=Math.round(T.cl);return T}
 // geometria: travetti con intradosso sullo spigolo esterno della banchina e sugli spigoli della trave di colmo
 function ttGeo(T){const L=T.lw/2,bh=T.bh/100,bb=T.bb/100,cb=T.cb/100,run=L-cb/2+bb/2;
@@ -385,7 +394,7 @@ function ttGeo(T){const L=T.lw/2,bh=T.bh/100,bb=T.bb/100,cb=T.cb/100,run=L-cb/2+
 const khF=(m,h)=>m.gl?Math.min((600/Math.max(h,1))**.1,1.1):Math.min((150/Math.max(h,1))**.2,1.3);
 
 function ttCalc(T){
- const g=ttGeo(T),{L,c,sn}=g,a=T.sp,i=T.ti/100,mt=WOOD[T.tm],mc=WOOD[T.cm],xt=wx(T.tm),xc=wx(T.cm),km=KMOD[T.cl],kdef=KDEF[T.cl];
+ const g=ttGeo(T),{L,c,sn}=g,a=T.sp,i=T.ti/100,mt=WT[T.tm],mc=WT[T.cm],xt=wx(T.tm),xc=wx(T.cm),km=KMOD[T.cl],kdef=KDEF[T.cl];
  const zn=T.zn==='a'?PZ[T.pr]:T.zn,hi=T.as>1000,qsk=qskF(zn,T.as),mu=mu1(g.deg),CE=CEX[T.ce].c,Ct=1,qs=mu*qsk*CE*Ct,psS=hi?[.7,.5,.2]:[.5,.2,0],kS=hi?km.m:km.s;
  // carichi per m² di falda
  const gTv=mt.r*T.tv/100,gTr=mt.r*T.tb*T.th/1e4,G1f=gTv+gTr/i,man=MANTO[T.mn],G2f=man.g+T.gi+T.ga;
@@ -412,7 +421,7 @@ function ttCalc(T){
  const ER=CB.map(cb=>({cb,...envR(cb)})),wR=(k)=>ER.reduce((p,e)=>e[k]>p[k]?e:p);
  const rM=wR('u'),rV=wR('uV');
  // appoggio dei travetti sulla banchina (compressione ortogonale della banchina)
- const mb=WOOD[T.tm],xb=wx(T.tm),kc90=mb.gl?1.75:1.5,Aef=Math.min(b+60,b+2*30)*T.bb*10;
+ const mb=WT[T.tm],xb=wx(T.tm),kc90=mb.gl?1.75:1.5,Aef=Math.min(b+60,b+2*30)*T.bb*10;
  const ERb=ER.map(e=>{const s=e.RA*1e3/Aef,fd=e.cb.k*xb.fc90/gm(mb);return{e,s,fd,u:s/(kc90*fd)}}),rB=ERb.reduce((p,e)=>e.u>p.u?e:p);
  // frecce (proiezione orizzontale, poi ortogonali all'asse: ÷cos²α)
  const EI=mt.E*I*1e-9,mid=(qs_,qc)=>(5*qs_*L**4/(384*EI)-(a>0?qc*a*a*L*L/(32*EI):0))*1000/(c*c),tip=(qs_,qc)=>a>0?(qc*a**4/(8*EI)+qc*a**3*L/(6*EI)-qs_*L**3*a/(24*EI))*1000/(c*c):0;
@@ -424,16 +433,20 @@ function ttCalc(T){
  /* ---- colmo: campate semplicemente appoggiate di luce Lc ---- */
  const Lc=T.lb/T.nc,cbm=T.cb*10,chm=T.ch*10,Wc=cbm*chm*chm/6,Ic=cbm*chm**3/12,khc=khF(mc,chm),EIc=mc.E*Ic*1e-9,gc0=mc.r*T.cb*T.ch/1e4;
  const lnC={G1:G1h*L+gc0,G2:G2h*L,S:qs*L,H:T.qh*L};
- const beam=(ln,Ls,m,x,bb_,hh,Wb,khb,EIb,ca)=>{const out=CB.map(cb=>{const qd=1.3*ln.G1+1.5*ln.G2+(cb.v?1.5*ln[cb.v]:0),M=qd*Ls*Ls/8,V=qd*Ls/2,fmd=cb.k*khb*m.fm/gm(m),fvd=cb.k*m.fv/gm(m),sm=M*1e6/Wb,tau=1.5*V*1e3/(.67*bb_*hh);
-   const R=ca?qd*Ls*(T.nc>1?1:.5):0,fc90d=cb.k*x.fc90/gm(m),sb=ca?R*1e3/(bb_*(ca*10+30)):0;
-   return{cb,qd,M,V,sm,tau,fmd,fvd,uM:sm/fmd,uV:tau/fvd,R,sb,fc90d,uB:ca?sb/fc90d:0}});
+ const beam=(ln,Ls,m,x,bb_,hh,Wb,khb,EIb,ca,sl=0)=>{const out=CB.map(cb=>{const qd=1.3*ln.G1+1.5*ln.G2+(cb.v?1.5*ln[cb.v]:0),M=qd*Ls*Ls/8,V=qd*Ls/2,fmd=cb.k*khb*m.fm/gm(m),fvd=cb.k*m.fv/gm(m),sm=M*1e6/Wb,tau=1.5*V*1e3/(.67*bb_*hh);
+   const Ri=T.nc>1?qd*Ls:0,Re=qd*(Ls/2+sl+sl*sl/(2*Ls)),R=ca?Math.max(Ri,Re):0,Mc=qd*sl*sl/2,smc=Mc*1e6/Wb,fc90d=cb.k*x.fc90/gm(m),sb=ca?R*1e3/(bb_*(ca*10+30)):0;
+   return{cb,qd,M,V,sm,tau,fmd,fvd,uM:sm/fmd,uV:tau/fvd,R,Ri,Re,sb,fc90d,uB:ca?sb/fc90d:0,Mc,smc,uC:smc/fmd}});
   const w=q_=>5*q_*Ls**4/(384*EIb)*1000,wG=w(ln.G1+ln.G2),vv=[ln.S>0&&{n:'neve',q:ln.S,p2:psS[2]},ln.H>0&&{n:'manutenzione',q:ln.H,p2:0}].filter(Boolean).map(v=>({...v,w:w(v.q)})),wQ=vv.length?Math.max(...vv.map(v=>v.w)):0;
   const wf=Math.max(wG*(1+kdef),...vv.map(v=>wG*(1+kdef)+v.w*(1+v.p2*kdef)));
-  const pk=k=>out.reduce((p,o)=>o[k]>p[k]?o:p);return{L:Ls,ln,out,M:pk('uM'),V:pk('uV'),B:ca?pk('uB'):null,wG,wQ,wf,qmax:Math.max(...out.map(o=>o.qd)),Mmax:Math.max(...out.map(o=>o.M)),kh:khb}};
- const CO=beam(lnC,Lc,mc,xc,cbm,chm,Wc,khc,EIc,T.ca);
+  // punta dello sporto: carico sullo sbalzo, rotazione dell'appoggio dovuta alla campata
+  const tp=(qs_,qc)=>sl>0?(qc*sl**4/(8*EIb)+qc*sl**3*Ls/(6*EIb)-qs_*Ls**3*sl/(24*EIb))*1000:0,tG=tp(ln.G1+ln.G2,ln.G1+ln.G2),tf=sl>0?Math.max(Math.max(tG,0)*(1+kdef),...vv.map(v=>Math.max(tG,0)*(1+kdef)+tp(0,v.q)*(1+v.p2*kdef))):0;
+  const pk=k=>out.reduce((p,o)=>o[k]>p[k]?o:p);return{L:Ls,sl,ln,out,M:pk('uM'),V:pk('uV'),C:pk('uC'),B:ca?pk('uB'):null,wG,wQ,wf,tf,qmax:Math.max(...out.map(o=>o.qd)),Mmax:Math.max(...out.map(o=>o.M)),kh:khb}};
+ const CO=beam(lnC,Lc,mc,xc,cbm,chm,Wc,khc,EIc,T.ca,T.sl);
  /* ---- banchine ---- */
  const kA=a+L/2+(a>0?a*a/(2*L):0),gb0=mt.r*T.bb*T.bh/1e4,lnB={G1:G1h*kA+gb0,G2:G2h*kA,S:qs*kA,H:T.qh*kA};
  const bbm=T.bb*10,bhm=T.bh*10,BA=T.bm==='p'?beam(lnB,T.bl,mt,xt,bbm,bhm,bbm*bhm*bhm/6,khF(mt,bhm),mt.E*bbm*bhm**3/12*1e-9,0):null;
+ // sbalzo delle banchine oltre i timpani
+ const BS=T.sl>0?CB.map(cb=>{const qd=1.3*lnB.G1+1.5*lnB.G2+(cb.v?1.5*lnB[cb.v]:0),M=qd*T.sl**2/2,sm=M*1e6/(bbm*bhm*bhm/6),fmd=cb.k*khF(mt,bhm)*mt.fm/gm(mt);return{cb,qd,M,sm,fmd,u:sm/fmd}}).reduce((p,o)=>o.u>p.u?o:p):null;
  /* ---- verifiche ---- */
  const C=[],ck=(gr,t,v,u)=>C.push({g:gr,t,v,u,ok:u<=1.0001});
  ck('Travetti','Travetti: flessione e compressione',`σm = ${f(rM.sm)} MPa, σc = ${f(rM.sc,2)} MPa: σc/(kc·fc,0,d) + σm/fm,d = ${f(rM.u,2)} ≤ 1 (${rM.cb.s}, kmod ${f(rM.cb.k,2)}, kh ${f(kh,2)}, kc ${f(kc,2)})`,rM.u);
@@ -446,15 +459,18 @@ function ttCalc(T){
  ck('Colmo','Colmo: taglio',`τ = ${f(CO.V.tau)} MPa ≤ fv,d = ${f(CO.V.fvd)} MPa (V = ${f(CO.V.V)} kN)`,CO.V.uV);
  ck('Colmo','Freccia istantanea del colmo (variabili)',`w = ${f(CO.wQ,1)} mm ≤ Lc/300 = ${f(Lc*1000/300,1)} mm`,CO.wQ/(Lc*1000/300));
  ck('Colmo','Freccia finale del colmo',`wfin = ${f(CO.wf,1)} mm ≤ Lc/250 = ${f(Lc*1000/250,1)} mm`,CO.wf/(Lc*1000/250));
- ck('Colmo','Appoggio del colmo',`σc,90 = ${f(CO.B.sb,2)} MPa ≤ fc,90,d = ${f(CO.B.fc90d,2)} MPa (R = ${f(CO.B.R)} kN su ${T.cb}×${T.ca} cm, ${T.nc>1?'appoggio intermedio':'appoggio di estremità'})`,CO.B.uB);
+ ck('Colmo','Appoggio del colmo',`σc,90 = ${f(CO.B.sb,2)} MPa ≤ fc,90,d = ${f(CO.B.fc90d,2)} MPa (R = ${f(CO.B.R)} kN su ${T.cb}×${T.ca} cm, ${CO.B.Ri>=CO.B.Re?'appoggio intermedio':T.sl>0?'timpano, con lo sporto':'appoggio di estremità'})`,CO.B.uB);
+ if(T.sl>0){ck('Colmo','Sporto laterale del colmo: flessione',`σm = ${f(CO.C.smc)} MPa ≤ fm,d = ${f(CO.C.fmd)} MPa (M = ${f(CO.C.Mc)} kNm sul timpano, sporto ${f(T.sl)} m)`,CO.C.uC);
+  ck('Colmo','Freccia dello sporto laterale del colmo',`wfin = ${f(CO.tf,1)} mm ≤ 2·s/250 = ${f(2*T.sl*1000/250,1)} mm`,CO.tf/(2*T.sl*1000/250));
+  ck('Banchine','Sporto laterale delle banchine',`σm = ${f(BS.sm)} MPa ≤ fm,d = ${f(BS.fmd)} MPa (M = ${f(BS.M)} kNm, ${BS.cb.s})`,BS.u)}
  if(BA){ck('Banchine','Banchina: flessione',`σm = ${f(BA.M.sm)} MPa ≤ fm,d = ${f(BA.M.fmd)} MPa (M = ${f(BA.M.M)} kNm)`,BA.M.uM);
   ck('Banchine','Banchina: taglio',`τ = ${f(BA.V.tau)} MPa ≤ fv,d = ${f(BA.V.fvd)} MPa`,BA.V.uV);
   ck('Banchine','Freccia finale della banchina',`wfin = ${f(BA.wf,1)} mm ≤ Lb/250 = ${f(T.bl*1000/250,1)} mm`,BA.wf/(T.bl*1000/250))}
  // quantità
- const nr=Math.floor(T.lb/i+1e-9)+1,Lr=(L+a)/c,fa=(L+a)/c;
- const Q={nr,Lr,Vt:2*nr*T.tb*T.th/1e4*Lr,Vc:T.cb*T.ch/1e4*T.lb,Vb:2*T.bb*T.bh/1e4*T.lb,At:2*fa*T.lb,Ap:(T.lw+2*a)*T.lb};
+ const Lt=T.lb+2*T.sl,nr=Math.floor(Lt/i+1e-9)+1,Lr=(L+a)/c,fa=(L+a)/c;
+ const Q={nr,Lr,Lt,Vt:2*nr*T.tb*T.th/1e4*Lr,Vc:T.cb*T.ch/1e4*Lt,Vb:2*T.bb*T.bh/1e4*Lt,At:2*fa*Lt,Ap:(T.lw+2*a)*Lt};
  const qd=1.3*G1h+1.5*G2h+1.5*Math.max(qs,T.qh);
- return{t:'tt',T,g,L,a,i,Li,ai,zn,hi,qsk,mu,CE,Ct,qs,psS,kS,km,kdef,mt,mc,xt,xc,gTv,gTr,G1f,G2f,G1h,G2h,man,q,CB,ER,rM,rV,rB,kc90,Aef,b,h,A,W,I,kh,lam,lr,kc,EI,wGs,wGt,ws,wq,wfs,wft,wqt,Lc,CO,lnC,kA,lnB,BA,C,ok:C.every(c=>c.ok),Q,qd,env:xs.map((x,j)=>({x,Mp:Math.max(...ER.map(e=>e.pts[j].Mp)),Mn:Math.min(...ER.map(e=>e.pts[j].Mn)),V:Math.max(...ER.map(e=>e.pts[j].V))}))}}
+ return{t:'tt',T,g,L,a,i,Li,ai,zn,hi,qsk,mu,CE,Ct,qs,psS,kS,km,kdef,mt,mc,xt,xc,gTv,gTr,G1f,G2f,G1h,G2h,man,q,CB,ER,rM,rV,rB,kc90,Aef,b,h,A,W,I,kh,lam,lr,kc,EI,wGs,wGt,ws,wq,wfs,wft,wqt,Lc,CO,lnC,kA,lnB,BA,BS,C,ok:C.every(c=>c.ok),Q,qd,env:xs.map((x,j)=>({x,Mp:Math.max(...ER.map(e=>e.pts[j].Mp)),Mn:Math.min(...ER.map(e=>e.pts[j].Mn)),V:Math.max(...ER.map(e=>e.pts[j].V))}))}}
 
 /* ---- disegni ---- */
 function ttSec(r,svg=$('#sec')){
@@ -485,8 +501,8 @@ function ttSec(r,svg=$('#sec')){
  const zq=zmin-.05,dm=(x1,x2,z,s)=>`<line x1="${X(x1)}" y1="${Z(z)}" x2="${X(x2)}" y2="${Z(z)}" class="dm"/><line x1="${X(x1)}" y1="${Z(z)-4}" x2="${X(x1)}" y2="${Z(z)+4}" class="dm"/><line x1="${X(x2)}" y1="${Z(z)-4}" x2="${X(x2)}" y2="${Z(z)+4}" class="dm"/><text x="${(X(x1)+X(x2))/2}" y="${Z(z)+15}" text-anchor="middle" class="b">${s}</text>`;
  o+=dm(0,lw/2,zq,`${f(L)}`)+dm(lw/2,lw,zq,`${f(L)}`);if(a>0)o+=dm(-a,0,zq,`${f(a)}`)+dm(lw,lw+a,zq,`${f(a)}`);
  o+=T_(lw/2,top+.08,`+${f(g.zct)} m`,'text-anchor="middle" class="b ptx"');
- const ls=[`${f(lw)} m tra gli assi delle banchine · pendenza ${f(g.p,0)}% (${f(g.deg,1)}°)`,`Travetti ${T.tb}×${T.th} ${T.tm} ogni ${T.ti} cm · tavolato ${f(T.tv,1)} cm`,`Colmo ${T.cb}×${T.ch} ${T.cm}, estradosso +${f(g.zct)} m dall'imposta · banchine ${T.bb}×${T.bh}`];
- const lines=nar?[`Luce ${f(lw)} m · pendenza ${f(g.p,0)}% (${f(g.deg,1)}°)`,ls[1],`Colmo ${T.cb}×${T.ch} ${T.cm}, estradosso +${f(g.zct)} m`,`Banchine ${T.bb}×${T.bh} · quote dall'imposta`]:ls;
+ const ls=[`${f(lw)} m tra gli assi delle banchine · pendenza ${f(g.p,0)}% (${f(g.deg,1)}°)`,`Travetti ${T.tb}×${T.th} ${ML(T.tm,T.tb)} ogni ${T.ti} cm · tavolato ${f(T.tv,1)} cm`,`Colmo ${T.cb}×${T.ch} ${ML(T.cm,T.cb)}, estradosso +${f(g.zct)} m dall'imposta · banchine ${T.bb}×${T.bh}`];
+ const lines=nar?[`Luce ${f(lw)} m · pendenza ${f(g.p,0)}% (${f(g.deg,1)}°)`,ls[1],`Colmo ${T.cb}×${T.ch} ${ML(T.cm,T.cb)}, estradosso +${f(g.zct)} m`,`Banchine ${T.bb}×${T.bh} · quote dall'imposta`]:ls;
  lines.forEach((t,j)=>{o+=`<text x="${W0/2}" y="${Z(zq)+34+j*17}" text-anchor="middle" class="${j?'':'b'}" ${nar?'font-size="12"':''}>${t}</text>`});
  svg.setAttribute('viewBox',`0 0 ${W0} ${H}`);svg.setAttribute('height',H);svg.innerHTML=o}
 function ttEle(r,svg=$('#ele')){
@@ -503,22 +519,22 @@ function ttEle(r,svg=$('#ele')){
  o+=`<text x="${pl}" y="${yM-8}" class="mu">Momento SLU (kNm per travetto)</text><text x="${pl}" y="${yV-12}" class="mu">Taglio verticale SLU (kN): V·cos α e N = V·sin α</text>`;
  svg.setAttribute('viewBox',`0 0 ${W0} ${H}`);svg.setAttribute('height',H);svg.innerHTML=o}
 function ttPia(r,svg=$('#pia')){
- const T=r.T,a=r.a,lw=T.lw,lb=T.lb,W0=svg.clientWidth||600,nar=W0<520,tw=.3,i=r.i;
- const xmin=-.6,xmax=lb+.6,ymin=-a-.3,ymax=lw+a+.3,pl=nar?26:40,pr=nar?16:24,pt=24,pb=40,k=Math.min((W0-pl-pr)/(xmax-xmin),(nar?380:460)/(ymax-ymin));
+ const T=r.T,a=r.a,lw=T.lw,lb=T.lb,sl=T.sl,W0=svg.clientWidth||600,nar=W0<520,tw=.3,i=r.i;
+ const xmin=-sl-.4,xmax=lb+sl+.4,ymin=-a-.3,ymax=lw+a+.3,pl=nar?26:40,pr=nar?16:24,pt=24,pb=40,k=Math.min((W0-pl-pr)/(xmax-xmin),(nar?380:460)/(ymax-ymin));
  const X=x=>pl+(x-xmin)*k,Y=y=>pt+(ymax-y)*k,H=Y(ymin)+pb,Wd=X(xmax)+pr;
  const RR=(x1,y1,x2,y2,c)=>`<rect x="${X(Math.min(x1,x2))}" y="${Y(Math.max(y1,y2))}" width="${Math.abs(x2-x1)*k}" height="${Math.abs(y2-y1)*k}" class="${c}"/>`;
- let o=RR(0,-a,lb,lw+a,'pwd')+`<rect x="${X(0)}" y="${Y(lw+a)}" width="${lb*k}" height="${(lw+2*a)*k}" class="zsep"/>`;
+ let o=RR(-sl,-a,lb+sl,lw+a,'pwd')+`<rect x="${X(-sl)}" y="${Y(lw+a)}" width="${(lb+2*sl)*k}" height="${(lw+2*a)*k}" class="zsep"/>`;
  for(const y of[0,lw])o+=RR(-tw/2,y-tw/2,lb+tw/2,y+tw/2,'msN');for(const x of[0,lb])o+=RR(x-tw/2,-tw/2,x+tw/2,lw+tw/2,'msN');
  for(let j=1;j<T.nc;j++){const x=r.Lc*j;o+=RR(x-.15,lw/2-.15,x+.15,lw/2+.15,'cord')}
- const nr=r.Q.nr,st=nr>1?lb/(nr-1):0;
- for(let j=0;j<nr;j++){const x=Math.min(Math.max(j*st,T.tb/200),lb-T.tb/200);for(const[y1,y2]of[[-a,lw/2],[lw/2,lw+a]])o+=RR(x-T.tb/200,y1,x+T.tb/200,y2,'wd')}
- o+=RR(0,-T.bb/200,lb,T.bb/200,'wd')+RR(0,lw-T.bb/200,lb,lw+T.bb/200,'wd')+RR(0,lw/2-T.cb/200,lb,lw/2+T.cb/200,'wd');
+ const nr=r.Q.nr,Lt=lb+2*sl,st=nr>1?(Lt-T.tb/100)/(nr-1):0;
+ for(let j=0;j<nr;j++){const x=-sl+T.tb/200+j*st;for(const[y1,y2]of[[-a,lw/2],[lw/2,lw+a]])o+=RR(x-T.tb/200,y1,x+T.tb/200,y2,'wd')}
+ o+=RR(-sl,-T.bb/200,lb+sl,T.bb/200,'wd')+RR(-sl,lw-T.bb/200,lb+sl,lw+T.bb/200,'wd')+RR(-sl,lw/2-T.cb/200,lb+sl,lw/2+T.cb/200,'wd');
  const xa=Math.min(r.Lc/2,lb*.5)+(st>0?st/2:0),arr=(y1,y2)=>{const x=xa;return `<line x1="${X(x)}" y1="${Y(y1)}" x2="${X(x)}" y2="${Y(y2)}" class="stl" marker-end="url(#ar)"/>`};
  o=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" class="st"/></marker></defs>`+o+arr(lw/2-.4,lw*.2)+arr(lw/2+.4,lw*.8);
  const tx=(x,y,s,ex='')=>`<text x="${X(x)}" y="${Y(y)}" class="ptx tagt" ${ex}>${s}</text>`;
  o+=tx(xa+.2,lw*.3,`falda ${f(r.g.p,0)}%`)+tx(xa+.2,lw*.7,`falda ${f(r.g.p,0)}%`);
- o+=tx(.2,lw/2+.25,`Colmo ${T.cb}×${T.ch} – ${T.nc} ${T.nc>1?'campate':'campata'} da ${f(r.Lc)} m`)+tx(.2,T.bb/200+.2,'Banchina')+tx(.2,lw-T.bb/200-.4,'Banchina');
- o+=`<text x="${(X(0)+X(lb))/2}" y="${Y(ymin)+22}" text-anchor="middle" class="b">${f(lb)} m · ${nr*2} travetti a ${T.ti} cm</text>`;
+ o+=tx(.2-sl,lw/2+.25,`Colmo ${T.cb}×${T.ch} – ${T.nc} ${T.nc>1?'campate':'campata'} da ${f(r.Lc)} m`)+tx(.2-sl,T.bb/200+.2,'Banchina')+tx(.2-sl,lw-T.bb/200-.4,'Banchina');
+ o+=`<text x="${(X(0)+X(lb))/2}" y="${Y(ymin)+22}" text-anchor="middle" class="b">${nar?`${f(lb)}${sl>0?` + 2×${f(sl)}`:''} m · ${nr*2} travetti / ${T.ti} cm`:`${f(lb)} m tra i timpani${sl>0?` + sporti ${f(sl)} m`:''} · ${nr*2} travetti a ${T.ti} cm`}</text>`;
  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`);svg.setAttribute('height',H);svg.innerHTML=o}
 function ttDraw(r){ttSec(r);ttEle(r);ttPia(r)}
 
@@ -529,13 +545,14 @@ function ttRel(r){
  B.push({k:'hd',pm,t:`Tetto in legno a due falde, travetti ${T.tb}×${T.th} cm e colmo ${T.cb}×${T.ch} cm`,s:`Relazione di calcolo · predimensionamento secondo NTC 2018 ed EC5 · ${new Date().toLocaleDateString('it-IT')}`});
  B.push({k:'kpi',it:[[`${f(g.p,0)}% · ${f(g.deg,1)}°`,'pendenza delle falde'],[`+${f(g.zct)} m`,'estradosso del colmo sull\'imposta'],[`${f(r.qs)} kN/m²`,'carico neve q_s'],[`${f(r.qd)} kN/m²`,'carico SLU in pianta']],ok:r.ok,es:r.ok?'Tutte le verifiche sono soddisfatte':`${nko} ${nko>1?'verifiche non soddisfatte':'verifica non soddisfatta'}`});
  h1('Oggetto e descrizione');
- P(`Questa relazione riporta il predimensionamento di una copertura in legno a due falde simmetriche con trave di colmo portante. I travetti (o falsi puntoni) ${T.tb}×${T.th} cm in ${T.tm}, a interasse ${T.ti} cm, appoggiano in basso sulla banchina ${T.bb}×${T.bh} cm posata sul cordolo dei muri perimetrali e in alto sulla trave di colmo ${T.cb}×${T.ch} cm in ${T.cm}. Lo sporto di gronda è di ${f(r.a)} m in proiezione orizzontale.`);
+ P(`Questa relazione riporta il predimensionamento di una copertura in legno a due falde simmetriche con trave di colmo portante. I travetti (o falsi puntoni) ${T.tb}×${T.th} cm in ${ML(T.tm,T.tb)}, a interasse ${T.ti} cm, appoggiano in basso sulla banchina ${T.bb}×${T.bh} cm posata sul cordolo dei muri perimetrali e in alto sulla trave di colmo ${T.cb}×${T.ch} cm in ${ML(T.cm,T.cb)}. Lo sporto di gronda è di ${f(r.a)} m in proiezione orizzontale${T.sl>0?`; colmo, banchine e tavolato sporgono di ${f(T.sl)} m oltre i timpani, e i travetti di testa (passafuori) appoggiano sulle loro parti a sbalzo`:''}.`);
  P(`Con il colmo portante gli appoggi dei travetti sono verticali e il tetto non spinge sui muri. Il colmo è diviso in ${T.nc} ${T.nc>1?'campate':'campata'} di ${f(r.Lc)} m, appoggiate sui timpani${T.nc>1?' e su muri di spina o pilastri intermedi':''}; per ciascuna si adotta lo schema di trave semplicemente appoggiata, a favore di sicurezza per la flessione. ${T.bm==='c'?'La banchina appoggia con continuità sul cordolo, al quale è ancorata.':`La banchina è appoggiata su sostegni puntuali a interasse ${f(T.bl)} m e lavora come trave appoggiata.`}`);
  FG(null,'Sezione trasversale della copertura con il carico neve','#sec');
  h1('Normativa e materiali');
  P('Riferimenti: D.M. 17/01/2018 (NTC 2018), §2.5 combinazioni, §3.1 pesi propri e carichi, §3.4 neve, §4.4 costruzioni di legno; Circolare 7/2019; UNI EN 1995-1-1 (EC5) per instabilità, compressione ortogonale e deformabilità.');
  const mrow=(m,x,k)=>[k,f(m.fm,1),f(x.fc,1),f(x.fc90,1),f(m.fv,1),f(m.E,0),f(x.E05,0),f(m.gm||1.5,2)];
- TB(['Legno','f_{m,k}','f_{c,0,k}','f_{c,90,k}','f_{v,k}','E_{0,mean}','E_{0,05}','γ_M'],[mrow(r.mt,r.xt,`${T.tm} (travetti, banchine)`),...(T.cm!==T.tm?[mrow(r.mc,r.xc,`${T.cm} (colmo)`)]:[])],'lrrrrrrr',[.24,.1,.1,.1,.1,.12,.12,.12]);
+ TB(['Legno','f_{m,k}','f_{c,0,k}','f_{c,90,k}','f_{v,k}','E_{0,mean}','E_{0,05}','γ_M'],[mrow(r.mt,r.xt,`${ML(T.tm,T.tb)} (travetti, banchine)`),...(T.cm!==T.tm?[mrow(r.mc,r.xc,`${ML(T.cm,T.cb)} (colmo)`)]:[])],'lrrrrrrr',[.24,.1,.1,.1,.1,.12,.12,.12]);
+ P(`Sezioni commerciali: ${[...new Set([T.tm,T.cm])].map(k=>WT[k].k==='g'?`${k}, lamellare con lamelle da 40 mm (altezze multiple di 4 cm, basi da 8 a 24 cm)`:WT[k].k==='d'?'bilama e trilama C24, massiccio incollato (basi fino a 16 cm per il bilama, 18–24 cm per il trilama; altezze fino a 26 cm)':`${k} massiccio KVH (basi da 6 a 24 cm, altezze fino a 24 cm, lunghezze fino a 13 m)`).join('; ')}.${WT[T.cm].k!=='g'&&r.Q.Lt>13?` Il colmo è lungo ${f(r.Q.Lt)} m: in massiccio va giuntato sopra gli appoggi.`:''}`);
  P(`Valori in MPa. Classe di servizio ${T.cl}: k_{mod} = ${f(r.km.p,2)} per i carichi permanenti, ${f(r.km.m,2)} per la media durata, ${f(r.km.s,2)} per la breve durata; k_{def} = ${f(r.kdef,1)}.`);
  h1('Geometria e quota del colmo');
  F([`L = ~f{l_w}{2} = ~f{${f(T.lw)}}{2} = *${f(r.L)} m*   (proiezione orizzontale della campata dei travetti, tra gli assi di banchina e colmo)`,
@@ -590,18 +607,23 @@ function ttRel(r){
  F([`Carico sulla banchina, per metro: R = q·(a + ~f{L}{2} + ~f{a^2}{2·L}) = q·${f(r.kA,3)} m   →   G_1 = ${f(r.lnB.G1)}, G_2 = ${f(r.lnB.G2)}, neve ${f(r.lnB.S)}, manutenzione ${f(r.lnB.H)} kN/m`]);
  if(r.BA){const b=r.BA;F([`Trave appoggiata di luce L_b = ${f(T.bl)} m:  M_d = ~f{q_d·L_b^2}{8} = *${f(b.M.M)} kNm*   σ_{m,d} = *${f(b.M.sm)} MPa* ≤ f_{m,d} = ${f(b.M.fmd)} MPa`],vu(b.M.uM));
   F([`τ_d = *${f(b.V.tau)} MPa* ≤ f_{v,d} = ${f(b.V.fvd)} MPa      w_{fin} = *${f(b.wf,1)} mm* ≤ ~f{L_b}{250} = ${f(T.bl*4,1)} mm`],vu(Math.max(b.V.uV,b.wf/(T.bl*4))))}
- else P('La banchina appoggia con continuità sul cordolo: non lavora a flessione, ma va ancorata con barre o tasselli (indicativamente Ø12–Ø16 ogni 80–100 cm) per trasmettere al cordolo le azioni orizzontali di vento e sisma e il sollevamento da vento, qui non calcolati.');
+ if(r.BS)F([`Sporto laterale delle banchine: M_d = ~f{q_d·s^2}{2} = *${f(r.BS.M)} kNm*      σ_{m,d} = *${f(r.BS.sm)} MPa* ≤ f_{m,d} = ${f(r.BS.fmd)} MPa   (${r.BS.cb.s})`],vu(r.BS.u));
+ if(!r.BA)P('La banchina appoggia con continuità sul cordolo: non lavora a flessione, ma va ancorata con barre o tasselli (indicativamente Ø12–Ø16 ogni 80–100 cm) per trasmettere al cordolo le azioni orizzontali di vento e sisma e il sollevamento da vento, qui non calcolati.');
  h1('Trave di colmo');
  const co=r.CO;
+ P(`Colmo ${T.cb}×${T.ch} cm in ${ML(T.cm,T.cb)}${LAM(T.cm,T.ch)}, lungo ${f(r.Q.Lt)} m: ${T.nc} ${T.nc>1?'campate':'campata'} di ${f(r.Lc)} m tra i timpani${T.sl>0?` più due sporti laterali di ${f(T.sl)} m`:''}.`);
  F([`Carichi per metro di colmo (due falde): G_1 = G_1·L + peso proprio = ${f(r.G1h)}·${f(r.L)} + ${f(co.ln.G1-r.G1h*r.L,2)} = *${f(co.ln.G1)} kN/m*`,`G_2 = ${f(co.ln.G2)} kN/m      neve = q_s·L = ${f(co.ln.S)} kN/m      manutenzione = ${f(co.ln.H)} kN/m`,
   `q_d = *${f(co.qmax)} kN/m*      M_d = ~f{q_d·L_c^2}{8} = ~f{${f(co.qmax)}·${f(r.Lc)}^2}{8} = *${f(co.Mmax)} kNm*`]);
  F([`σ_{m,d} = ~f{M_d}{W} = *${f(co.M.sm)} MPa* ≤ f_{m,d} = ~f{k_{mod}·k_h·f_{m,k}}{γ_M} = *${f(co.M.fmd)} MPa*   (k_h ${f(co.kh,2)}, ${co.M.cb.s}; colmo trattenuto lateralmente dai travetti: k_{crit} = 1)`],vu(co.M.uM));
  F([`τ_d = ~f{1,5·V_d}{k_{cr}·b·h} = *${f(co.V.tau)} MPa* ≤ f_{v,d} = *${f(co.V.fvd)} MPa*`],vu(co.V.uV));
  F([`w_{Q,inst} = *${f(co.wQ,1)} mm* ≤ ~f{L_c}{300} = ${f(r.Lc*1000/300,1)} mm      w_{fin} = *${f(co.wf,1)} mm* ≤ ~f{L_c}{250} = ${f(r.Lc*4,1)} mm`],vu(Math.max(co.wQ/(r.Lc*1000/300),co.wf/(r.Lc*4))));
- F([`Appoggio: R_d = *${f(co.B.R)} kN*, σ_{c,90,d} = ~f{R_d}{b·(l + 30)} = *${f(co.B.sb,2)} MPa* ≤ f_{c,90,d} = *${f(co.B.fc90d,2)} MPa*   (l = ${T.ca} cm, k_{c,90} = 1)`],vu(co.B.uB));
+ F([`Appoggio: R_d = *${f(co.B.R)} kN*, σ_{c,90,d} = ~f{R_d}{b·(l + 30)} = *${f(co.B.sb,2)} MPa* ≤ f_{c,90,d} = *${f(co.B.fc90d,2)} MPa*   (l = ${T.ca} cm, k_{c,90} = 1${T.sl>0?'; sul timpano R_d = q_d·(L_c/2 + s + s^2/(2·L_c)) per lo sporto':''})`],vu(co.B.uB));
+ if(T.sl>0){P(`Sporto laterale del colmo: mensola di luce s = ${f(T.sl)} m oltre il timpano, caricata dalla stessa striscia di copertura. La freccia della punta si calcola con il variabile sul solo sporto, tenendo conto della rotazione sul timpano.`);
+  F([`M_{d,s} = ~f{q_d·s^2}{2} = ~f{${f(co.C.qd)}·${f(T.sl)}^2}{2} = *${f(co.C.Mc)} kNm*      σ_{m,d} = *${f(co.C.smc)} MPa* ≤ f_{m,d} = ${f(co.C.fmd)} MPa`],vu(co.C.uC));
+  F([`w_{fin,s} = *${f(co.tf,1)} mm* ≤ ~f{2·s}{250} = ${f(2*T.sl*4,1)} mm`],vu(co.tf/(2*T.sl*4)))}
  h1('Pianta e quantità');
  FG(null,'Pianta della copertura: travetti, banchine, colmo e suoi appoggi','#pia');
- TB(['Voce','Quantità'],[[`Travetti ${T.tb}×${T.th} cm ${T.tm}`,`${r.Q.nr*2} pz × ${f(r.Q.Lr)} m = ${f(r.Q.Vt,2)} m³`],[`Colmo ${T.cb}×${T.ch} cm ${T.cm}`,`${f(T.lb)} m = ${f(r.Q.Vc,2)} m³`],[`Banchine ${T.bb}×${T.bh} cm`,`2 × ${f(T.lb)} m = ${f(r.Q.Vb,2)} m³`],[`Tavolato ${f(T.tv,1)} cm e manto`,`${f(r.Q.At,1)} m² di falda`],['Superficie coperta in pianta',`${f(r.Q.Ap,1)} m²`]],'lr',[.6,.4]);
+ TB(['Voce','Quantità'],[[`Travetti ${T.tb}×${T.th} cm ${ML(T.tm,T.tb)}`,`${r.Q.nr*2} pz × ${f(r.Q.Lr)} m = ${f(r.Q.Vt,2)} m³`],[`Colmo ${T.cb}×${T.ch} cm ${ML(T.cm,T.cb)}${LAM(T.cm,T.ch)}`,`${f(r.Q.Lt)} m = ${f(r.Q.Vc,2)} m³`],[`Banchine ${T.bb}×${T.bh} cm`,`2 × ${f(r.Q.Lt)} m = ${f(r.Q.Vb,2)} m³`],[`Tavolato ${f(T.tv,1)} cm e manto`,`${f(r.Q.At,1)} m² di falda`],['Superficie coperta in pianta',`${f(r.Q.Ap,1)} m²`]],'lr',[.6,.4]);
  h1('Riepilogo delle verifiche');B.push({k:'ck'});
  h1('Limiti del calcolo');
  P('Non sono trattati: azione del vento (sollevamento, ancoraggi e controventi di falda), sisma, accumuli di neve per ostacoli e vicino a pareti più alte, neve aggettante oltre la gronda, verifica a incendio, unioni metalliche e ancoraggi. Il colmo è calcolato su campate semplicemente appoggiate; la stabilità flesso-torsionale è esclusa perché i travetti trattengono il lembo compresso. Il calcolo è un predimensionamento da validare a cura di un tecnico abilitato.');
@@ -623,19 +645,19 @@ function ttDxf(r){
  for(const x0 of[0,mm(lw)])pg([[x0-T.bb*5,0],[x0+T.bb*5,0],[x0+T.bb*5,T.bh*10],[x0-T.bb*5,T.bh*10]],'BANCHINE');
  const xc=mm(lw/2),zc=Z(g.zct);pg([[xc-T.cb*5,zc-T.ch*10],[xc+T.cb*5,zc-T.ch*10],[xc+T.cb*5,zc],[xc-T.cb*5,zc]],'COLMO');
  dh(0,mm(lw),-800,`${f(lw)} m`,th);if(a>0){dh(-mm(a),0,-800,f(a),th);dh(mm(lw),mm(lw+a),-800,f(a),th)}
- tx(xc+T.cb*5+100,zc,th,`+${f(g.zct)} m estradosso colmo ${T.cb}x${T.ch} ${T.cm}`);tx(mm(L*.3),Z(g.zu(L*.3))-400,th,`Travetti ${T.tb}x${T.th} ${T.tm} / ${T.ti} cm - pendenza ${f(g.p,0)}% (${f(g.deg,1)}°)`);
+ tx(xc+T.cb*5+100,zc,th,`+${f(g.zct)} m estradosso colmo ${T.cb}x${T.ch} ${ML(T.cm,T.cb)}`);tx(mm(L*.3),Z(g.zu(L*.3))-400,th,`Travetti ${T.tb}x${T.th} ${ML(T.tm,T.tb)} / ${T.ti} cm - pendenza ${f(g.p,0)}% (${f(g.deg,1)}°)`);
  if(r.qs>0)tx(-mm(a),Z(g.zct)+800,th,`Neve qs = ${f(r.qs)} kN/m2 (zona ${NZ[r.zn].n}, as ${f(T.as,0)} m)`,'CARICHI');
  tx(-mm(a),-1300,th*1.4,'SEZIONE TRASVERSALE');
  // pianta, sotto la sezione
- const oy=-3000-mm(lw+a),Y=y=>oy+mm(y),lb=mm(T.lb);
- pg([[0,Y(-a)],[lb,Y(-a)],[lb,Y(lw+a)],[0,Y(lw+a)]],'GRONDA');
+ const oy=-3000-mm(lw+a),Y=y=>oy+mm(y),lb=mm(T.lb),sl=mm(T.sl);
+ pg([[-sl,Y(-a)],[lb+sl,Y(-a)],[lb+sl,Y(lw+a)],[-sl,Y(lw+a)]],'GRONDA');
  for(const y of[0,lw])pg([[-tw/2,Y(y)-tw/2],[lb+tw/2,Y(y)-tw/2],[lb+tw/2,Y(y)+tw/2],[-tw/2,Y(y)+tw/2]],'MURI');
  for(const x of[0,lb])pg([[x-tw/2,Y(0)],[x+tw/2,Y(0)],[x+tw/2,Y(lw)],[x-tw/2,Y(lw)]],'MURI');
- pg([[0,Y(lw/2)-T.cb*5],[lb,Y(lw/2)-T.cb*5],[lb,Y(lw/2)+T.cb*5],[0,Y(lw/2)+T.cb*5]],'COLMO');
- for(const y of[0,lw])pg([[0,Y(y)-T.bb*5],[lb,Y(y)-T.bb*5],[lb,Y(y)+T.bb*5],[0,Y(y)+T.bb*5]],'BANCHINE');
+ pg([[-sl,Y(lw/2)-T.cb*5],[lb+sl,Y(lw/2)-T.cb*5],[lb+sl,Y(lw/2)+T.cb*5],[-sl,Y(lw/2)+T.cb*5]],'COLMO');
+ for(const y of[0,lw])pg([[-sl,Y(y)-T.bb*5],[lb+sl,Y(y)-T.bb*5],[lb+sl,Y(y)+T.bb*5],[-sl,Y(y)+T.bb*5]],'BANCHINE');
  for(let j=1;j<T.nc;j++){const x=mm(r.Lc*j);pg([[x-150,Y(lw/2)-150],[x+150,Y(lw/2)-150],[x+150,Y(lw/2)+150],[x-150,Y(lw/2)+150]],'APPOGGI')}
- const nr=r.Q.nr,st=nr>1?lb/(nr-1):0;for(let j=0;j<nr;j++){const x=Math.min(Math.max(j*st,T.tb*5),lb-T.tb*5);for(const[y1,y2]of[[-a,lw/2],[lw/2,lw+a]])pg([[x-T.tb*5,Y(y1)],[x+T.tb*5,Y(y1)],[x+T.tb*5,Y(y2)],[x-T.tb*5,Y(y2)]],'TRAVETTI')}
- dh(0,lb,Y(-a)-600,`${f(T.lb)} m`,th);tx(0,Y(-a)-1300,th*1.4,'PIANTA DELLA COPERTURA');
+ const nr=r.Q.nr,st=nr>1?(lb+2*sl-T.tb*10)/(nr-1):0;for(let j=0;j<nr;j++){const x=-sl+T.tb*5+j*st;for(const[y1,y2]of[[-a,lw/2],[lw/2,lw+a]])pg([[x-T.tb*5,Y(y1)],[x+T.tb*5,Y(y1)],[x+T.tb*5,Y(y2)],[x-T.tb*5,Y(y2)]],'TRAVETTI')}
+ dh(0,lb,Y(-a)-600,`${f(T.lb)} m`,th);if(sl>0){dh(-sl,0,Y(-a)-600,f(T.sl),th);dh(lb,lb+sl,Y(-a)-600,f(T.sl),th)}tx(0,Y(-a)-1300,th*1.4,'PIANTA DELLA COPERTURA');
  const lay=[['MURI',8],['BANCHINE',42],['COLMO',42],['TRAVETTI',40],['TAVOLATO',30],['GRONDA',3],['APPOGGI',1],['CARICHI',4],['QUOTE',3],['TESTI',7]];
  const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(lay.length)];
  for(const[nm,c] of lay)H.push('0','LAYER','2',nm,'70','0','62',String(c),'6','CONTINUOUS');
@@ -673,15 +695,15 @@ function ttIfc(r){
  for(const[x,nm]of[[-tw/2,'Timpano ovest'],[lb-tw/2,'Timpano est']])mk('IFCWALL',nm,yz(gab,x,tw),'.SOLIDWALL.','Muratura');
  for(let j=1;j<T.nc;j++){const x=mm(r.Lc*j);mk('IFCCOLUMN',`Appoggio intermedio del colmo ${j}`,xy([[x-150,mm(lw/2)-150],[x+150,mm(lw/2)-150],[x+150,mm(lw/2)+150],[x-150,mm(lw/2)+150]],-HW,zcb+HW),'.COLUMN.','Appoggio')}
  // banchine e colmo
- for(const[y,nm]of[[0,'Banchina sud'],[mm(lw),'Banchina nord']])mk('IFCBEAM',`${nm} ${T.bb}x${T.bh}`,yz([[y-T.bb*5,0],[y+T.bb*5,0],[y+T.bb*5,T.bh*10],[y-T.bb*5,T.bh*10]],0,lb),'.BEAM.',T.tm);
- const colmo=mk('IFCBEAM',`Colmo ${T.cb}x${T.ch}`,yz([[mm(lw/2)-T.cb*5,zcb],[mm(lw/2)+T.cb*5,zcb],[mm(lw/2)+T.cb*5,mm(g.zct)],[mm(lw/2)-T.cb*5,mm(g.zct)]],0,lb),'.BEAM.',T.cm);
+ for(const[y,nm]of[[0,'Banchina sud'],[mm(lw),'Banchina nord']])mk('IFCBEAM',`${nm} ${T.bb}x${T.bh}`,yz([[y-T.bb*5,0],[y+T.bb*5,0],[y+T.bb*5,T.bh*10],[y-T.bb*5,T.bh*10]],-mm(T.sl),lb+2*mm(T.sl)),'.BEAM.',ML(T.tm,T.bb));
+ const colmo=mk('IFCBEAM',`Colmo ${T.cb}x${T.ch}`,yz([[mm(lw/2)-T.cb*5,zcb],[mm(lw/2)+T.cb*5,zcb],[mm(lw/2)+T.cb*5,mm(g.zct)],[mm(lw/2)-T.cb*5,mm(g.zct)]],-mm(T.sl),lb+2*mm(T.sl)),'.BEAM.',ML(T.cm,T.cb));
  // travetti e tavolato delle due falde
- const nr=r.Q.nr,st=nr>1?(T.lb-T.tb/100)/(nr-1):0;
+ const nr=r.Q.nr,st=nr>1?(T.lb+2*T.sl-T.tb/100)/(nr-1):0;
  for(const s of[0,1]){const m=y=>s?mm(lw)-y:y,y0=-a,y1=L,u0=mm(g.zu(y0)),u1=mm(g.zu(y1)),fl=s?'nord':'sud';
   const rp=[[m(mm(y0)),u0],[m(mm(y1)),u1],[m(mm(y1)),u1+d],[m(mm(y0)),u0+d]],tp=[[m(mm(y0)),u0+d],[m(mm(y1)),u1+d],[m(mm(y1)),u1+d+tv],[m(mm(y0)),u0+d+tv]];
   const fix=p=>s?[...p].reverse():p;
-  for(let j=0;j<nr;j++)mk('IFCMEMBER',`Travetto falda ${fl} ${j+1} ${T.tb}x${T.th}`,yz(fix(rp),mm(j*st),T.tb*10),'.RAFTER.',T.tm);
-  mk('IFCPLATE',`Tavolato falda ${fl}`,yz(fix(tp),0,lb),'.SHEET.',T.tm)}
+  for(let j=0;j<nr;j++)mk('IFCMEMBER',`Travetto falda ${fl} ${j+1} ${T.tb}x${T.th}`,yz(fix(rp),mm(j*st-T.sl),T.tb*10),'.RAFTER.',ML(T.tm,T.tb));
+  mk('IFCPLATE',`Tavolato falda ${fl}`,yz(fix(tp),-mm(T.sl),lb+2*mm(T.sl)),'.SHEET.','Tavolato')}
  E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${els.join(',')}),${sto})`);
  for(const gm in grp){const m=E(`IFCMATERIAL(${X(gm)},$,$)`);E(`IFCRELASSOCIATESMATERIAL(${G()},$,$,$,(${grp[gm].join(',')}),${m})`)}
  const pv=(nm,v,txt)=>E(`IFCPROPERTYSINGLEVALUE(${X(nm)},$,${typeof v==='number'?`IFCREAL(${Rn(v)})`:`${txt?'IFCTEXT':'IFCLABEL'}(${X(v)})`},$)`);
@@ -691,7 +713,10 @@ function ttIfc(r){
  return `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${X(fname('ifc'))},'${ts}',(''),(''),'Calcolo solai','Calcolo solai','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${out.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`}
 
 /* ---- interfaccia del tetto ---- */
-function fillT(){const T=S.T;for(const k in DT){const el=document.getElementById('t_'+k);if(el)el.value=T[k]}visT()}
+function optsT(){const T=S.T;for(const[m,bk,hk]of[[T.tm,'tb','th'],[T.tm,'bb','bh'],[T.cm,'cb','ch']]){const z=SEZ[WT[m].k],g=WT[m].k==='g';
+  $('#t_'+bk).innerHTML=z.b.map(v=>`<option value="${v}">${v}${WT[m].k==='d'?(v>16?' – trilama':' – bilama'):''}</option>`).join('');
+  $('#t_'+hk).innerHTML=z.h.map(v=>`<option value="${v}">${v}${g?` – ${v/4} lamelle`:''}</option>`).join('')}}
+function fillT(){const T=S.T;optsT();for(const k in DT){const el=document.getElementById('t_'+k);if(el)el.value=T[k]}visT()}
 function readT(){const o={};for(const k in DT){const el=document.getElementById('t_'+k);if(!el){o[k]=S.T[k];continue}
   if(typeof DT[k]==='number'){const v=parseFloat(String(el.value).replace(',','.'));o[k]=isFinite(v)?v:S.T[k]}else o[k]=el.value}
  S.T=saneT(o)}
@@ -699,14 +724,15 @@ function visT(){const T=S.T;document.querySelectorAll('.tth').forEach(e=>e.class
  document.querySelectorAll('.ttb').forEach(e=>e.classList.toggle('hide',T.bm!=='p'))}
 function ttRender(){
  const r=R0=ttCalc(S.T),T=S.T,g=r.g,nko=r.C.filter(c=>!c.ok).length;ttDraw(r);
+ $('#ttlam').textContent=WT[T.cm].k==='g'?`Lamellare: ${T.ch/4} lamelle da 40 mm.`:WT[T.cm].k==='d'?`${T.cb>16?'Trilama':'Bilama'} C24.`:'Massiccio KVH: sezioni fino a 24 cm e lunghezze fino a 13 m.';
  $('#ttg').textContent=`${g.warn?g.warn+' ':''}Pendenza ${f(g.p,1)}% (${f(g.deg,1)}°) · estradosso del colmo +${f(g.zct)} m sull'imposta · lunghezza dei travetti ${f(r.Q.Lr)} m.`;
  $('#ttn').textContent=`Provincia di ${T.pr}: zona ${NZ[PZ[T.pr]].n}${T.zn!=='a'?`, ma uso la zona ${NZ[T.zn].n} scelta a mano`:''}. qsk ${f(r.qsk)} kN/m², μ1 ${f(r.mu,2)}, CE ${f(r.CE,1)} → qs = ${f(r.qs)} kN/m² in proiezione orizzontale.`;
- const fix=[];for(const[gr,k,lst,lab]of[['Travetti','th',[12,14,16,18,20,22,24,26,28,30,32,36,40],v=>`travetti ${T.tb}×${v}`],['Colmo','ch',[16,20,24,28,32,36,40,44,48,52,56,60,64,72,80],v=>`colmo ${T.cb}×${v}`],['Banchine','bh',[8,10,12,14,16,18,20,24,28,30],v=>`banchina ${T.bb}×${v}`]]){
+ const fix=[];for(const[gr,k,lst,lab]of[['Travetti','th',SEZ[WT[T.tm].k].h.filter(v=>v<=40),v=>`travetti ${T.tb}×${v}`],['Colmo','ch',SEZ[WT[T.cm].k].h,v=>`colmo ${T.cb}×${v}${WT[T.cm].k==='g'?` (${v/4} lamelle)`:''}`],['Banchine','bh',SEZ[WT[T.tm].k].h.filter(v=>v<=30),v=>`banchina ${T.bb}×${v}`]]){
   if(r.C.filter(c=>c.g===gr).every(c=>c.ok))continue;const v=lst.find(v=>v>T[k]&&ttCalc({...T,[k]:v}).C.filter(c=>c.g===gr).every(c=>c.ok));if(v)fix.push({k,v,lab:lab(v)})}
  $('#stat').innerHTML=`<span class="pill ${r.ok?'':'no'}">${r.ok?'Tutte le verifiche soddisfatte':`${nko} ${nko>1?'verifiche non soddisfatte':'verifica non soddisfatta'}`}</span>`+fix.map(x=>`<button type="button" class="btn p" data-tk="${x.k}" data-tv="${x.v}">Usa ${x.lab}</button>`).join('');
  $('#kf').innerHTML=[[`${f(g.p,0)}% · ${f(g.deg,1)}°`,'Pendenza'],[`+${f(g.zct)} m`,'Estradosso colmo'],[`${f(r.qs)} kN/m²`,'Neve qs'],[`${f(r.qd)} kN/m²`,'Carico SLU in pianta']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
- const arm=[`Travetti <b>${T.tb}×${T.th} cm</b> ${T.tm} ogni ${T.ti} cm, ${r.Q.nr} per falda, lunghi ${f(r.Q.Lr)} m (sporto ${f(r.a)} m): M max ${f(Math.max(...r.ER.map(e=>e.Mp)))} kNm, R banchina ${f(r.rB.e.RA)} kN, R colmo ${f(Math.max(...r.ER.map(e=>e.RB)))} kN.`,
-  `Colmo <b>${T.cb}×${T.ch} cm</b> ${T.cm} in ${T.nc} ${T.nc>1?'campate':'campata'} da ${f(r.Lc)} m: q<sub>d</sub> ${f(r.CO.qmax)} kN/m, M<sub>d</sub> ${f(r.CO.Mmax)} kNm; appoggi lunghi almeno ${T.ca} cm.`,
+ const arm=[`Travetti <b>${T.tb}×${T.th} cm</b> ${ML(T.tm,T.tb)} ogni ${T.ti} cm, ${r.Q.nr} per falda, lunghi ${f(r.Q.Lr)} m (sporto ${f(r.a)} m): M max ${f(Math.max(...r.ER.map(e=>e.Mp)))} kNm, R banchina ${f(r.rB.e.RA)} kN, R colmo ${f(Math.max(...r.ER.map(e=>e.RB)))} kN.`,
+  `Colmo <b>${T.cb}×${T.ch} cm</b> ${ML(T.cm,T.cb)}${LAM(T.cm,T.ch)}, lungo ${f(r.Q.Lt)} m${T.sl>0?` con sporti di ${f(T.sl)} m`:''}, in ${T.nc} ${T.nc>1?'campate':'campata'} da ${f(r.Lc)} m: q<sub>d</sub> ${f(r.CO.qmax)} kN/m, M<sub>d</sub> ${f(r.CO.Mmax)} kNm; appoggi lunghi almeno ${T.ca} cm.`,
   T.bm==='c'?`Banchine <b>${T.bb}×${T.bh} cm</b> su cordolo continuo, ancorate con barre o tasselli; travetti fissati con viti o staffe contro il sollevamento da vento.`:`Banchine <b>${T.bb}×${T.bh} cm</b> su appoggi ogni ${f(T.bl)} m: M<sub>d</sub> ${f(r.BA.Mmax)} kNm.`,
   `Tavolato ${f(T.tv,1)} cm, manto: ${r.man.n.toLowerCase()}; classe di servizio ${T.cl}.`];
  r.arm=arm.map(a=>a.replace(/<[^>]+>/g,''));
@@ -2274,7 +2300,7 @@ $('#ck').addEventListener('change',e=>{const k=e.target.dataset.skip;if(!k)retur
 let metaT;$('#meta').addEventListener('input',e=>{const t=e.target;if(!t.id)return;S[t.id]=t.value.slice(0,120);save();clearTimeout(metaT);metaT=setTimeout(()=>{render()},400)});
 $('#f').addEventListener('input',e=>{
  const t=e.target,ds=t.dataset;
- if(t.id&&t.id.startsWith('t_')){readT();visT();save();render();return}
+ if(t.id&&t.id.startsWith('t_')){readT();if(t.id==='t_tm'||t.id==='t_cm')fillT();visT();save();render();return}
  if(ds.pk){const p=S.pl[+ds.pj];if(!p)return;if(ds.pk==='t'){p.t=t.value==='Q'?'Q':'G';if(p.t==='Q')p.tz=false;drawPls()}else if(ds.pk==='tz')p.tz=t.checked;else{const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;p[ds.pk]=ds.pk==='P'?Math.max(0,v):v}save();render();return}
  if(ds.k){const l=S.lay[+ds.j];if(!l)return;
   if(ds.k==='n')l.n=t.value.slice(0,60);else if(ds.k==='o')l.o=t.value==='i'?'i':'s';
@@ -2305,7 +2331,7 @@ $('#imp').addEventListener('change',async e=>{
   if(typeof D[k]==='number'){if(isFinite(v)&&v>0)S[k]=+(+v).toFixed(3)}else S[k]=String(v)}
  sane();fill();save();render();msg(`Importato ${fl.name}: ${res.how}. Controlla carichi e materiali.`)});
 $('#t_pr').innerHTML=PLIST.map(p=>`<option>${esc(p)}</option>`).join('');$('#t_mn').innerHTML=Object.entries(MANTO).map(([k,m])=>`<option value="${k}">${m.n} (${f(m.g)} kN/m²)</option>`).join('');
-for(const id of['t_tm','t_cm'])$('#'+id).innerHTML=Object.keys(WOOD).map(k=>`<option>${k}</option>`).join('');
+for(const id of['t_tm','t_cm'])$('#'+id).innerHTML=Object.entries(WT).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('');
 fill();render();
 if('serviceWorker' in navigator&&!inClaude&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 let rw=0;const ro=new ResizeObserver(()=>{const w=$('#draw').clientWidth+$('#f').clientWidth;if(w!==rw){rw=w;if(R0){if(R0.t==='tt')ttDraw(R0);else{sec(R0);ele(R0);str(R0)}}}});ro.observe($('#draw'));ro.observe($('#f'));
