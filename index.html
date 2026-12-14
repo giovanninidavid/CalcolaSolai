@@ -280,11 +280,12 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 <label class="w lr">Connettori<select id="rcn"><option value="b">Barre B450C piegate a L, inghisate con resina nei travetti</option><option value="e">Connettori commerciali: resistenza da scheda tecnica</option></select></label>
 <label class="lr lrb">Diametro connettore (mm)<select id="rcd"><option>8</option><option>10</option><option>12</option><option>14</option></select></label>
 <label class="lr lrb">Infissione nel travetto (cm)<input id="rcf" type="number" inputmode="decimal" step="1" min="5" max="20"></label>
+<label class="lr lrb">Aderenza della resina τ<sub>Rk</sub> (MPa)<input id="rtk" type="number" inputmode="decimal" step="0.5" min="2" max="20"></label>
 <label class="lr lre">Resistenza a taglio di progetto V<sub>Rd</sub> (kN)<input id="rpr" type="number" inputmode="decimal" step="0.5" min="1" max="50"></label>
 <label class="lr">Passo agli appoggi (cm)<input id="rp1" type="number" inputmode="decimal" step="5" min="10" max="100"></label>
 <label class="lr">Passo in mezzeria (cm)<input id="rp2" type="number" inputmode="decimal" step="5" min="10" max="150"></label>
 <label class="w lr">Getto della cappa<select id="rpu"><option value="n">Senza puntelli: il solaio esistente porta il getto</option><option value="s">Con puntelli fino a maturazione della cappa</option></select></label>
-<p class="note w lr" style="margin:0">Un connettore per travetto in ogni fila. Il passo agli appoggi vale nel primo e nell'ultimo quarto di ogni campata. La resistenza dell'inghisaggio e la foratura vanno verificate con la scheda della resina.</p>
+<p class="note w lr" style="margin:0">Un connettore per travetto in ogni fila. Il passo agli appoggi vale nel primo e nell'ultimo quarto di ogni campata. Per l'inghisaggio inserisci τ<sub>Rk</sub> in calcestruzzo fessurato dalla scheda (ETA) della resina.</p>
 <label class="w" id="drl">Ridistribuzione dei momenti agli appoggi<select id="dr"><option value="0">Nessuna (calcolo elastico)</option><option value="10">10% (δ = 0,90)</option><option value="15">15% (δ = 0,85)</option><option value="20">20% (δ = 0,80)</option><option value="25">25% (δ = 0,75)</option><option value="30">30% (δ = 0,70)</option></select></label>
 <p class="note w" style="margin:0">Acciaio B450C. Pignatte con peso di volume apparente 7 kN/m³.</p>
 </fieldset>
@@ -389,7 +390,7 @@ const LIB=[['Pavimento in gres/ceramica',1.5,20,'s'],['Pavimento in parquet',1.5
 const mkL=([n,s,g,o,p])=>({n,s,g,o,p:p||0});
 // verifiche che il progettista può escludere: criteri non prescrittivi e di comfort, mai quelle di resistenza
 const SKIP=['Spessore minimo del solaio','Freccia dopo la posa dei tramezzi','Frequenza propria'];
-const D={t:'lc',pt:'r',tpar:'ns',lN:5.8,lS:5,lW:4,lE:4.08,n:1,vL:'a',vR:'a',L:5,L2:5,L3:5,L4:5,L5:5,B:4,tr:'0.8',trc:1,trg:0.9,trh:2.7,cat:'A',q:2,cat2:'0',q2:0,prj:'',cmt:'',luo:'',skip:[],hl:20,s:4,i:50,b0:10,pw:40,pgl:25,cls:'C25/30',xc:'XC1',ov:{p:[],s:[]},lt:'n',rse:4,rs:5,rfc:20,rfy:'D',rlc:'2',rbn:2,rbd:14,rsu:'r',rcn:'b',rcd:10,rcf:8,rpr:8,rp1:25,rp2:50,rpu:'s',c:3.5,dr:0,cL:0,cR:0,pl:[],mwL:30,msL:'n',mwR:30,msR:'n',mw1:30,ms1:'n',mw2:30,ms2:'n',mwI:30,msI:'n',cdr:100,car:0,mat:'C24',wb:12,wh:22,wi:50,tv:3,cl:1,wt:'t',sc:5,ccl:'C25/30',cn:'p',cd:12,cp:100,cks:10,cfr:15,cs1:15,cs2:30,
+const D={t:'lc',pt:'r',tpar:'ns',lN:5.8,lS:5,lW:4,lE:4.08,n:1,vL:'a',vR:'a',L:5,L2:5,L3:5,L4:5,L5:5,B:4,tr:'0.8',trc:1,trg:0.9,trh:2.7,cat:'A',q:2,cat2:'0',q2:0,prj:'',cmt:'',luo:'',skip:[],hl:20,s:4,i:50,b0:10,pw:40,pgl:25,cls:'C25/30',xc:'XC1',ov:{p:[],s:[]},lt:'n',rse:4,rs:5,rfc:20,rfy:'D',rlc:'2',rbn:2,rbd:14,rsu:'r',rcn:'b',rcd:10,rcf:8,rtk:5,rpr:8,rp1:25,rp2:50,rpu:'s',c:3.5,dr:0,cL:0,cR:0,pl:[],mwL:30,msL:'n',mwR:30,msR:'n',mw1:30,ms1:'n',mw2:30,ms2:'n',mwI:30,msI:'n',cdr:100,car:0,mat:'C24',wb:12,wh:22,wi:50,tv:3,cl:1,wt:'t',sc:5,ccl:'C25/30',cn:'p',cd:12,cp:100,cks:10,cfr:15,cs1:15,cs2:30,
  lay:[LIB[0],LIB[3],LIB[7],LIB[5],LIB[13]].map(mkL)};
 const KEY='solai.v1';
 const lw=l=>l.s>0?l.s/100*l.g:(l.p||0);
@@ -902,7 +903,7 @@ function sane(){
 // il solaio collaborante si calcola su campata singola appoggiata (metodo γ, EC5 Annesso B)
 // rinforzo con cappa: limiti dei dati e soletta totale s = esistente + cappa
 function rfSane(){if(S.lt!=='r')S.lt='n';const cl=(k,a,b)=>{const v=+S[k];S[k]=isFinite(v)?Math.min(b,Math.max(a,v)):D[k]};
- cl('rse',0,8);cl('rs',4,10);cl('rfc',8,50);cl('rcf',5,20);cl('rpr',1,50);cl('rp1',10,100);cl('rp2',10,150);
+ cl('rse',0,8);cl('rs',4,10);cl('rfc',8,50);cl('rcf',5,20);cl('rpr',1,50);cl('rp1',10,100);cl('rtk',2,20);cl('rp2',10,150);
  S.rbn=Math.round(Math.min(4,Math.max(1,+S.rbn||2)));if(![6,8,10,12,14,16,18,20].includes(+S.rbd))S.rbd=10;S.rbd=+S.rbd;if(![8,10,12,14].includes(+S.rcd))S.rcd=10;S.rcd=+S.rcd;
  if(!'ABCDE'.includes(S.rfy)||!S.rfy)S.rfy='C';if(!'123'.includes(S.rlc)||!S.rlc)S.rlc='1';if(!'rilv'.includes(S.rsu)||!S.rsu)S.rsu='r';if(S.rcn!=='e')S.rcn='b';if(S.rpu!=='s')S.rpu='n';
  if(S.lt==='r')S.s=S.rse+S.rs}
@@ -1095,11 +1096,28 @@ function lc(S){
  if(ld.Gw>5)C.push(ck('Tramezzi',`G = ${f(ld.Gw)} kN/m > 5 kN/m: il carico ripartito non è ammesso, inserire le pareti come carichi lineari (NTC §3.1.3)`,9));
  // rinforzo: connessione cappa-solaio (EC2 §6.2.5), fase di getto e stato di fatto
  if(RF){const su_=SUR[S.rsu],fctdW=.7*.3*fckW**(2/3)/1.5,nu=.6*(1-fckW/250),vmax=.5*nu*fcdW,bi=S.rse>=3?b:bw,z=.9*d,A1=Math.PI*S.rcd**2/4;
-  const vrd=pm=>{const p=pm*10,v=S.rcn==='e'?su_.c*fctdW+S.rpr*1e3/(bi*p):su_.c*fctdW+A1/(bi*p)*fyd*su_.mu;return Math.min(v,vmax)};
+  // resistenza a trazione dell'inghisaggio (EN 1992-4, ancoranti incollati in calcestruzzo fessurato) per un passo pm (cm)
+  const dd=S.rcd,hef=(S.rcf+S.rse)*10,b0=S.b0*10,ce=b0/2,tau=S.rtk,psc=Math.min(1.2,(fckW/20)**.1),NRs=A1*540/1.44/1e3;
+  const scrp=Math.min(7.3*dd*Math.sqrt(tau),3*hef),ccrp=scrp/2,ApR=p=>Math.min(scrp,b0)*Math.min(scrp,p*10)/(scrp*scrp),psp=Math.min(1,.7+.3*ce/ccrp);
+  const NRp=p=>psc*tau*Math.PI*dd*hef*ApR(p)*psp/1.8/1e3;
+  const scr=3*hef,ccr=1.5*hef,AcR=p=>Math.min(scr,b0)*Math.min(scr,p*10)/(scr*scr),psc_=Math.min(1,.7+.3*ce/ccr);
+  const NRc=p=>7.7*Math.sqrt(fckW)*hef**1.5*AcR(p)*psc_/1.8/1e3,NRa=p=>Math.min(NRs,NRp(p),NRc(p));
+  // forza del connettore nel meccanismo di attrito-taglio: non più di quella che l'inghisaggio sa ancorare
+  const Fc=pm=>Math.min(A1*fyd,NRa(pm)*1e3);
+  const vrd=pm=>{const p=pm*10,v=S.rcn==='e'?su_.c*fctdW+S.rpr*1e3/(bi*p):su_.c*fctdW+Fc(pm)/(bi*p)*su_.mu;return Math.min(v,vmax)};
   const Va=(k,t)=>{const e=E[k],ts=e.ts;let j=0;while(j<ts.length-1&&ts[j]<t-1e-9)j++;return Math.max(Math.abs(e.vx[j]),Math.abs(e.vn[j]))};
   const zs=sg.map((s,k)=>{const V1=s.k==='s'?Math.max(Va(k,0),Va(k,s.L)):Math.max(Va(k,0),Va(k,s.L)),V2=s.k==='s'?Math.max(Va(k,s.L/4),Va(k,3*s.L/4)):0;return{k,V1,V2,v1:V1*1e3/(z*bi),v2:V2*1e3/(z*bi)}});
   const r1=vrd(S.rp1),r2=vrd(S.rp2),zw=worst(zs,o=>Math.max(o.v1/r1,o.v2/r2)),cn=S.rcn==='e'?`connettori da ${f(S.rpr,1)} kN`:`Ø${S.rcd}`;
-  RF.int={su:su_,fctdW,nu,vmax,bi,z,A1,r1,r2,zs,zw};
+  RF.int={su:su_,fctdW,nu,vmax,bi,z,A1,r1,r2,zs,zw,Fc1:S.rcn==='b'?Fc(S.rp1):0,Fc2:S.rcn==='b'?Fc(S.rp2):0};
+  // inghisaggio delle barre (EN 1992-4, ancoranti incollati, calcestruzzo fessurato): la barra deve dare la forza di serraggio
+  // che la coesione non copre, N = (vEdi − c·fctd)·bi·p/μ, al più As·fyd
+  if(S.rcn==='b'){
+   const need=(v,pm)=>Math.min(A1*fyd,Math.max(0,v-su_.c*fctdW)*bi*pm*10/su_.mu)/1e3;
+   const NE=zs.flatMap(o=>[{N:need(o.v1,S.rp1),p:S.rp1,k:o.k,w:'appoggi'},...(sg[o.k].k==='s'?[{N:need(o.v2,S.rp2),p:S.rp2,k:o.k,w:'mezzeria'}]:[])]);
+   const ev=NE.map(o=>{const rp=NRp(o.p),rc=NRc(o.p),R_=Math.min(NRs,rp,rc);return{...o,rp,rc,R:R_,m:R_===NRs?'acciaio':R_===rp?'sfilamento':'cono di calcestruzzo',u:o.N/R_}}),aw=worst(ev,o=>o.u);
+   const gmin=Math.max(60,4*dd),cmin=5*dd,ug=Math.max(gmin/hef,cmin/ce);
+   RF.anc={dd,hef,b0,ce,tau,psc,NRs,scrp,ccrp,psp,scr,ccr,psc_,ev,aw,gmin,cmin,ApR,AcR};
+   C.push(ck('Inghisaggio dei connettori'+nm(aw.k),`N_Ed = ${f(aw.N,2)} kN (${aw.w}, passo ${aw.p} cm) ≤ N_Rd = ${f(aw.R,2)} kN (${aw.m}; acciaio ${f(NRs,1)}, sfilamento ${f(aw.rp,1)}, cono ${f(aw.rc,1)} kN); h_ef = ${f(hef,0)} mm ≥ ${f(gmin,0)} mm, distanza dal bordo del travetto ${f(ce,0)} mm ≥ 5·Ø = ${f(cmin,0)} mm (EN 1992-4)`,Math.max(aw.u,ug)))}
   C.push(ck('Connessione cappa-solaio'+nm(zw.k),`appoggi: vEdi = ${f(zw.v1,2)} ≤ vRdi = ${f(r1,2)} MPa (${cn}/${S.rp1} cm); mezzeria: vEdi = ${f(zw.v2,2)} ≤ vRdi = ${f(r2,2)} MPa (${cn}/${S.rp2} cm); superficie ${su_.n.split(':')[0].toLowerCase()} (EC2 §6.2.5)`,Math.max(zw.v1/r1,zw.v2/r2)));
   const hE=(S.hl+S.rse)*10,dE=hE-S.c*10,bE=S.rse>=3?b:bw,As=RF.bar.a,xE=As*fydB/(.8*bE*fcdW),MRE=As*fydB*(dE-.4*xE)/1e6,G1e=G1-25*S.rs/100;
   const Mg=(1.3*G1+1.5*1)*I*Lmax*Lmax/8,M0=(1.3*G1e+1.5*ld.G2+1.5*ld.Qk)*I*Lmax*Lmax/8;
@@ -1193,6 +1211,7 @@ const SLB=()=>S.lt==='r'?`${S.hl}+${f(S.rse,S.rse%1?1:0)}+${f(S.rs,S.rs%1?1:0)}`
 // connettori: ascisse lungo un tratto (passo p1 nei quarti estremi, p2 nella metà centrale), simmetriche
 function cnPos(L,cant){const p1=S.rp1/100,p2=S.rp2/100,a=.1,out=[];if(cant){for(let x=a;x<=L-.05+1e-9;x+=p1)out.push(x);return out}
  const h=[];for(let x=a;x<=L/2+1e-9;x+=x<L/4-1e-9?p1:p2)h.push(x);const xs=[...h,...h.map(x=>L-x)].sort((u,v)=>u-v),o2=[];for(const x of xs)if(!o2.length||x-o2[o2.length-1]>.05)o2.push(x);return o2}
+const A1v=d=>Math.PI*d*d/4,fcW=()=>S.rfc/(RLC[S.rlc]||1.35);
 const cnGeo=()=>{const a=S.rcf+S.rse+S.rs-2;return{a:a/100,b:.1,L:(a+10)/100}};
 function rfIn(S){const FC=RLC[S.rlc]||1.35,y=RFY[S.rfy]||RFY.C;return{FC,fcm:S.rfc,fc:S.rfc/FC,fyk:y.fy,fyn:y.n,fy:y.fy/FC/1.15,Ec:22000*(S.rfc/10)**.3,bar:{n:S.rbn,d:S.rbd,a:S.rbn*Math.PI*S.rbd**2/4,ex:1}}}
 function ferri(r){
@@ -2121,8 +2140,18 @@ function relaz(r){
   h2('Connessione tra cappa e solaio (EC2 §6.2.5)');
   P(`La tensione tangenziale all'interfaccia di ripresa si calcola con β = 1 (tutta la compressione nella cappa), z = 0,9·d = ${f(it.z,0)} mm e larghezza di contatto b_i = ${f(it.bi,0)} mm (${S.rse>=3?"l'intero interasse, perché la cappa poggia su una soletta esistente":"il solo travetto: sulle pignatte l'aderenza non si considera"}). Superficie ${it.su.n}: c = ${it.su.c}, μ = ${it.su.mu}.`);
   {const zw=it.zw;
-  F([`v_{Edi} = ~f{β·V_{Ed}}{z·b_i}`,S.rcn==='e'?`v_{Rdi} = c·f_{ctd} + ~f{V_{Rd,conn}}{b_i·p} ≤ 0,5·ν·f_{cd}`:`v_{Rdi} = c·f_{ctd} + μ·ρ·f_{yd} ≤ 0,5·ν·f_{cd},   ρ = ~f{A_{conn}}{b_i·p}`,`f_{ctd} = ${f(it.fctdW,2)} MPa (calcestruzzo esistente)      0,5·ν·f_{cd} = ${f(it.vmax,2)} MPa`,
+  F([`v_{Edi} = ~f{β·V_{Ed}}{z·b_i}`,S.rcn==='e'?`v_{Rdi} = c·f_{ctd} + ~f{V_{Rd,conn}}{b_i·p} ≤ 0,5·ν·f_{cd}`:`v_{Rdi} = c·f_{ctd} + μ·~f{F_c}{b_i·p} ≤ 0,5·ν·f_{cd},   F_c = min(A_s·f_{yd}; N_{Rd,inghisaggio}) = ${f(it.Fc1/1e3,2)} kN (p = ${S.rp1} cm), ${f(it.Fc2/1e3,2)} kN (p = ${S.rp2} cm)`,`f_{ctd} = ${f(it.fctdW,2)} MPa (calcestruzzo esistente)      0,5·ν·f_{cd} = ${f(it.vmax,2)} MPa`,
    `appoggi (p = ${S.rp1} cm): V_{Ed} = ${f(zw.V1)} kN → v_{Edi} = ${f(zw.v1,3)} MPa ${zw.v1<=it.r1?'≤':'>'} v_{Rdi} = ${f(it.r1,3)} MPa → *${zw.v1<=it.r1?'OK':'NO'}*`,`mezzeria (p = ${S.rp2} cm): V_{Ed} = ${f(zw.V2)} kN → v_{Edi} = ${f(zw.v2,3)} MPa ${zw.v2<=it.r2?'≤':'>'} v_{Rdi} = ${f(it.r2,3)} MPa → *${zw.v2<=it.r2?'OK':'NO'}*`])}
+  if(F_.anc){const A=F_.anc,aw=A.aw,zw=it.zw;
+   h2('Inghisaggio dei connettori (EN 1992-4)');
+   P(`Nel modello dell'EC2 §6.2.5 la barra che attraversa la ripresa lavora a trazione e dà la forza di serraggio che la coesione non copre; per questo nella resistenza v_{Rdi} la forza del connettore F_c è limitata a quella che l'inghisaggio sa ancorare. Per ogni connettore la forza da ancorare nel travetto esistente è quindi N_{Ed} = (v_{Edi} − c·f_{ctd})·b_i·p/μ, al più A_s·f_{yd}. La barra è incollata con resina per h_{ef} = ${f(A.hef,0)} mm (${S.rse>0?`${f(S.rse*10,0)} mm di soletta esistente + `:''}${f(S.rcf*10,0)} mm nel travetto), in calcestruzzo fessurato, con il bordo del travetto a c = b_0/2 = ${f(A.ce,0)} mm. La resistenza a trazione è la minore fra rottura dell'acciaio, sfilamento con cono combinato e cono di calcestruzzo, con γ_{Ms} = 1,44 e γ_{Mp} = γ_{Mc} = 1,8 (γ_c = 1,5 per γ_{inst} = 1,2).`);
+   F([`N_{Ed} = ${aw.N>0?`(${f(aw.w==='appoggi'?zw.v1:zw.v2,3)} − ${f(it.su.c,3)}·${f(it.fctdW,2)})·${f(it.bi,0)}·${aw.p*10}/${it.su.mu}`:'0  (la coesione c·f_{ctd} copre da sola v_{Edi})'}${aw.N>=A1v(A.dd)*391.3/1e3-1e-6?` → al più A_s·f_{yd}`:''} = *${f(aw.N,2)} kN*  (${aw.w}, passo ${aw.p} cm)`,
+    `N_{Rd,s} = ~f{A_s·f_{uk}}{γ_{Ms}} = ~f{${f(A1v(A.dd),1)}·540}{1,44} = ${f(A.NRs,2)} kN`,
+    `N_{Rd,p} = ~f{ψ_c·τ_{Rk}·π·Ø·h_{ef}}{γ_{Mp}}·~f{A_{p,N}}{A^0_{p,N}}·ψ_{s,Np} = ~f{${f(A.psc,2)}·${f(A.tau,1)}·π·${A.dd}·${f(A.hef,0)}}{1,8}·${f(A.ApR(aw.p),3)}·${f(A.psp,3)} = ${f(aw.rp,2)} kN  (s_{cr,Np} = ${f(A.scrp,0)} mm)`,
+    `N_{Rd,c} = ~f{7,7·√f_{ck}·h_{ef}^{1,5}}{γ_{Mc}}·~f{A_{c,N}}{A^0_{c,N}}·ψ_{s,N} = ~f{7,7·√${f(fcW(),1)}·${f(A.hef,0)}^{1,5}}{1,8}·${f(A.AcR(aw.p),3)}·${f(A.psc_,3)} = ${f(aw.rc,2)} kN`,
+    `N_{Ed} = ${f(aw.N,2)} kN ${aw.N<=aw.R?'≤':'>'} N_{Rd} = ${f(aw.R,2)} kN (${aw.m}) → *${aw.N<=aw.R?'OK':'NO'}*`,
+    `h_{ef} = ${f(A.hef,0)} mm ${A.hef>=A.gmin?'≥':'<'} max(60; 4·Ø) = ${f(A.gmin,0)} mm      c = ${f(A.ce,0)} mm ${A.ce>=A.cmin?'≥':'<'} 5·Ø = ${f(A.cmin,0)} mm`]);
+   P(`Le aree proiettate tengono conto della larghezza del travetto (b_0 = ${f(A.b0,0)} mm) e del passo dei connettori; ψ_c = (f_{ck}/20)^{0,1} adatta τ_{Rk} al calcestruzzo esistente. Il valore di τ_{Rk} va preso dalla scheda (ETA) della resina scelta, per calcestruzzo fessurato e per il diametro e la profondità di posa effettivi. Nella cappa la barra è ancorata dal tratto piegato a L sopra la rete.`);}
   FG(figConn(r),`connettori lungo i travetti: ${S.rcn==='e'?'connettori commerciali':'barre Ø'+S.rcd+' piegate a L, inghisate per '+S.rcf+' cm'}, passo ${S.rp1} cm nei quarti estremi e ${S.rp2} cm al centro`);
   P(`Prescrizioni: rimuovere pavimento e massetto fino al solaio, irruvidire la superficie, pulirla e bagnarla a rifiuto prima del getto; forare i travetti senza tagliare le barre esistenti e inghisare i connettori con resina certificata, verificando l'ancoraggio con la scheda tecnica; usare per la cappa un calcestruzzo a ritiro compensato o curarne la stagionatura umida, perché il ritiro differenziale tra cappa e solaio non è calcolato.`);}
  h1('Riepilogo delle verifiche');B.push({k:'ck'});
