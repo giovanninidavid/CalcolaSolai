@@ -159,8 +159,8 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 </head>
 <body>
 <header class="band"><div class="hw">
-<div><img class="logo" src="icons/logo-scuro.svg" alt="Giovannini Engineering Software" height="48"><h1>Calcolo solai</h1><p>Analisi dei carichi, calcolo su una o più campate, verifiche e disegno di solai in laterocemento, solette piene e alleggerite, solai in legno, tetti a due falde, balconi e scale. NTC 2018 · EC2 · EC3 · EC5.</p></div>
-<div class="seg" role="group" aria-label="Tipo di struttura"><button type="button" id="b-lc" data-t="lc">Solai in c.a.</button><button type="button" id="b-wd" data-t="wd">Solai in legno</button><button type="button" id="b-tt" data-t="tt">Tetto</button><button type="button" id="b-bl" data-t="bl">Balconi</button><button type="button" id="b-sc" data-t="sc">Scale</button></div>
+<div><img class="logo" src="icons/logo-scuro.svg" alt="Giovannini Engineering Software" height="48"><h1>Calcolo solai</h1><p>Analisi dei carichi, calcolo su una o più campate, verifiche e disegno di solai in laterocemento, solette piene e alleggerite, solai in legno, tetti a due falde, balconi, scale, connessioni e saldature. NTC 2018 · EC2 · EC3 · EC5.</p></div>
+<div class="seg" role="group" aria-label="Tipo di struttura"><button type="button" id="b-lc" data-t="lc">Solai in c.a.</button><button type="button" id="b-wd" data-t="wd">Solai in legno</button><button type="button" id="b-tt" data-t="tt">Tetto</button><button type="button" id="b-bl" data-t="bl">Balconi</button><button type="button" id="b-sc" data-t="sc">Scale</button><button type="button" id="b-cn" data-t="cn">Connessioni</button></div>
 </div></header>
 
 <main class="band">
@@ -427,7 +427,7 @@ const mu1=a=>a<=30?.8:a<60?.8*(60-a)/30:0;
 const CEX={v:{n:'Battuta dai venti',c:.9},n:{n:'Normale',c:1},r:{n:'Riparata',c:1.1}};
 const MANTO={cp:{n:'Coppi',g:.6},tp:{n:'Tegole portoghesi',g:.45},tm:{n:'Tegole marsigliesi',g:.45},ca:{n:'Tegole canadesi su OSB',g:.2},lm:{n:'Lamiera o pannello sandwich',g:.15},ls:{n:'Lose in pietra',g:1.2}};
 /* ==== MODULI BALCONI E SCALE ==== */
-const isNM=t=>t==='bl'||t==='sc';
+const isNM=t=>t==='bl'||t==='sc'||t==='cn';
 // profili: h, b, tw, tf [mm], G [kg/m], Iy [cm4], Wel [cm3]
 const PRF={'IPE 80':[80,46,3.8,5.2,6,80.1,20],'IPE 100':[100,55,4.1,5.7,8.1,171,34.2],'IPE 120':[120,64,4.4,6.3,10.4,318,53],'IPE 140':[140,73,4.7,6.9,12.9,541,77.3],'IPE 160':[160,82,5,7.4,15.8,869,109],'IPE 180':[180,91,5.3,8,18.8,1317,146],'IPE 200':[200,100,5.6,8.5,22.4,1943,194],'IPE 220':[220,110,5.9,9.2,26.2,2772,252],'IPE 240':[240,120,6.2,9.8,30.7,3892,324],'IPE 270':[270,135,6.6,10.2,36.1,5790,429],'IPE 300':[300,150,7.1,10.7,42.2,8356,557],
  'HEA 100':[96,100,5,8,16.7,349,72.8],'HEA 120':[114,120,5,8,19.9,606,106],'HEA 140':[133,140,5.5,8.5,24.7,1033,155],'HEA 160':[152,160,6,9,30.4,1673,220],'HEA 180':[171,180,6,9.5,35.5,2510,294],'HEA 200':[190,200,6.5,10,42.3,3692,389],'HEA 220':[210,220,7,11,50.5,5410,515],'HEA 240':[230,240,7.5,12,60.3,7763,675],
@@ -492,14 +492,14 @@ const FK=[
  {k:'oT',hid:1},{k:'oB',hid:1},{k:'oE',hid:1}];
 const FKD={c:{pm:'c',pb:25,eb:25,eh:30},a:{pm:'a',pb:10,gd:2.2},w:{pm:'w',pb:16,eb:14,eh:24,gd:.4}};
 function nmSane(F,o,pre){o=o&&typeof o==='object'?o:{};const r={};
- for(const x of F){if(!x.k)continue;let v=o[x.k];if(x.hid){r[x.k]=typeof v==='string'&&/^[\d.x/]{0,9}$/.test(v)?v:'';continue}
+ for(const x of F){if(!x.k)continue;let v=o[x.k];if(x.hid){r[x.k]=typeof v==='string'&&/^[\d.x/]{0,9}$/.test(v)?v:'';continue}if(x.txt){r[x.k]=typeof v==='string'?v.slice(0,80):'';continue}
   if(x.o){const O=x.o==='EXP'?EXP:x.o==='WT'?WT:x.o==='SWD'?SWD:x.o;r[x.k]=v!==undefined&&String(v) in O?(typeof x.d==='number'?+v:String(v)):x.d}
   else{v=parseFloat(String(v).replace(',','.'));r[x.k]=isFinite(v)?Math.min(x.max,Math.max(x.min,v)):x.d}}
  if(o._st)r._st=o._st;return r}
 function saneK(o){const K=nmSane(FK,o);if(K._st&&K._st!==K.st)Object.assign(K,FKD[K.st],{oT:'',oB:'',oE:''});K._st=K.st;if(K.st==='w'&&K.cn==='g')K.cn='s';return K}
 function nmBuild(t,F){let h='',open=0;const O=x=>x.o==='EXP'?Object.fromEntries(Object.keys(EXP).map(k=>[k,EXP[k].n])):x.o==='WT'?Object.fromEntries(Object.keys(WT).map(k=>[k,WT[k].n])):x.o==='SWD'?SWD:x.o;
  F.forEach((x,j)=>{if(x.g){if(open)h+='</fieldset>';h+=`<fieldset data-t="${t}" data-nj="${j}"><legend>${x.g}</legend>`;open=1;return}
-  if(x.hid)return;const id=`${t}_${x.k}`;h+=`<label data-nj="${j}"${x.w?' class="w"':''}>${x.l.replace(/_(\w+)/g,'<sub>$1</sub>')}`+(x.o?`<select id="${id}">${Object.entries(O(x)).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`:`<input id="${id}" type="number" inputmode="decimal" step="${x.st}" min="${x.min}" max="${x.max}">`)+'</label>'});
+  if(x.hid)return;const id=`${t}_${x.k}`;h+=`<label data-nj="${j}"${x.w?' class="w"':''}>${x.l.replace(/_(\w+)/g,'<sub>$1</sub>')}`+(x.txt?`<input id="${id}" type="text" maxlength="80" autocomplete="off">`:x.o?`<select id="${id}">${Object.entries(O(x)).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`:`<input id="${id}" type="number" inputmode="decimal" step="${x.st}" min="${x.min}" max="${x.max}">`)+'</label>'});
  if(open)h+=`<p class="note w" id="${t}_note" style="margin:0"></p></fieldset>`;return h}
 const NMS={bl:{F:FK,get:()=>S.K,set:o=>{S.K=saneK(o)}},sc:{get:()=>S.C,set:o=>{S.C=saneC(o)}}};
 function nmFill(t){const o=NMS[t].get();for(const x of NMS[t].F)if(x.k){const el=document.getElementById(`${t}_${x.k}`);if(el)el.value=o[x.k]}nmVis(t)}
@@ -715,7 +715,7 @@ function scCalc(c){
   else{const L1=La+lp/2,L2=lp/2+Lb,MB=q*(L1**3+L2**3)/(8*(L1+L2)),m1=(q*L1/2-MB/L1)**2/(2*q),m2=(q*L2/2-MB/L2)**2/(2*q),R=q*(L1+L2)/2+MB/L1+MB/L2;Lg=Math.max(L1,L2);Mp=Math.max(m1,m2);Mn=MB;V=q*Lg/2+MB/Lg;Kf=1.3;N=R*B/c.np;r.R=R;
    M=x=>x<=L1?(q*L1/2-MB/L1)*x-q*x*x/2:(()=>{const u=Lt-x;return(q*L2/2-MB/L2)*u-q*u*u/2})();r.sup=[{x:0,t:'p'},{x:L1,t:'p'},{x:Lt,t:'p'}];r.ext=[{x:(q*L1/2-MB/L1)/q,M:m1},{x:L1,M:-MB},{x:Lt-(q*L2/2-MB/L2)/q,M:m2}];
    s.F([`L_1 = ${f(L1)} m      L_2 = ${f(L2)} m      M_B = ~f{q_d·(L_1^3 + L_2^3)}{8·(L_1 + L_2)} = *${f(MB)} kNm*`,`M^+_{Ed} = *${f(Mp)} kNm*      V_{Ed} = *${f(V)} kN*      R_B = *${f(R)} kN/m*`])}
-  r.Mf=M;const bB=slab('Rampa in campata',Mp,V,Lg,Kf,0,s,d,'oB'),bT=slab(pil?'Rampa sul pianerottolo':'Rampa agli appoggi',Mn,V,Lg,Kf,1,s,d,'oT');
+  r.Mf=M;r.Vs=V*B;r.Ms=0;const bB=slab('Rampa in campata',Mp,V,Lg,Kf,0,s,d,'oB'),bT=slab(pil?'Rampa sul pianerottolo':'Rampa agli appoggi',Mn,V,Lg,Kf,1,s,d,'oT');
   {const Ld=(La+Lb)/cs+lp,hv=Math.max(.1,(c.s-2*c.c)/100);FF.add('Rampa, inferiori',bB.d,nbp(B,bB.p),Ld+.5+(lan?.8:0),lan?'sagomata, incrociata ai ginocchi':'diritta, sagomata agli appoggi',{t:'d',L:Ld+.5+(lan?.8:0)},{k:'oB',t:'p',b:bB});
    if(pil)FF.add('Rampa, superiori sul pianerottolo',bT.d,nbp(B,bT.p),lp+.5*Math.max(La,Lb)/cs,'sagomata sul pianerottolo',null,{k:'oT',t:'p',b:bT});else FF.add('Rampa, superiori agli appoggi',bT.d,2*nbp(B,bT.p),.25*Ld+.3+hv,'piegata a 90° nella trave',{t:'s',a:.3,b:.25*Ld,hk:'l',hv},{k:'oT',t:'p',b:bT});
    FF.add('Ripartizione Ø8/25',8,Math.ceil(Ld/.25)+1,B-.06,'diritta')}C.splice(C.length-2,2);cover(bB.d);r.bB=bB;r.bT=bT;
@@ -725,7 +725,7 @@ function scCalc(c){
   r.title=`Scala in c.a. a soletta rampante ${f(c.s,0)} cm`;r.kf=[[`${f(a,1)} × ${f(p,1)} cm`,'Alzata × pedata'],[`${f(Lg)} m`,'Luce di calcolo'],[`${f(q)} kN/m²`,'Carico SLU'],[`${f(Mp,1)} kNm`,'Momento per metro']]}
  else{const hs=wdS?c.hw:c.hg,W=wdS?WD2(c.wm):null,b=p*10,gs=(wdS?W.r:25)*p*hs/1e4,gl=c.g2*p/100,ql=c.qk*p/100,Pk=c.gp*p/100,xq=Math.max(.2,B-.1);
   const Mg=1.3*gs*B*B/2+1.5*gl*B*B/2+1.5*Pk*B,Mq1=1.5*ql*B*B/2,Mq2=1.5*c.Qk*xq,M=Mg+Math.max(Mq1,Mq2),V=1.3*gs*B+1.5*gl*B+1.5*Pk+Math.max(1.5*ql*B,1.5*c.Qk);r.q=1.3*gs+1.5*gl+1.5*ql;
-  r.sup=[{x:0,t:'f'}];r.cant=1;const wl=1.3*gs+1.5*gl,con=Mq2>Mq1;r.Mf=x=>-(wl*(B-x)**2/2+1.5*Pk*(B-x)+(con?(x<xq?1.5*c.Qk*(xq-x):0):1.5*ql*(B-x)**2/2));r.ext=[{x:0,M:-M}];
+  r.sup=[{x:0,t:'f'}];r.cant=1;r.Ms=M;r.Vs=V;const wl=1.3*gs+1.5*gl,con=Mq2>Mq1;r.Mf=x=>-(wl*(B-x)**2/2+1.5*Pk*(B-x)+(con?(x<xq?1.5*c.Qk*(xq-x):0):1.5*ql*(B-x)**2/2));r.ext=[{x:0,M:-M}];
   const s=sec(wdS?'Gradini in legno a sbalzo':'Gradini in c.a. a sbalzo');
   s.P(`Ogni gradino è una mensola lunga ${f(B)} m incastrata nel muro, con sezione ${f(p,0)}×${f(hs,hs%1?1:0)} cm. Oltre al carico distribuito q_k si considera, in alternativa, il carico concentrato Q_k = ${f(c.Qk,1)} kN a 10 cm dall'estremità (NTC §3.1.4, verifiche locali): governa ${con?'il concentrato':'il distribuito'}.`);
   s.F([`g = ${f(gs,3)} kN/m      g_2 = ${f(gl,3)} kN/m      q = q_k·p = ${f(ql,2)} kN/m`,`M_{Ed} = (1,3·g + 1,5·g_2)·~f{B^2}{2} + 1,5·G_p·B + max(1,5·q·~f{B^2}{2}; 1,5·Q_k·(B − 0,10)) = ${f(Mg)} + max(${f(Mq1)}; ${f(Mq2)}) = *${f(M)} kNm*`,`V_{Ed} = *${f(V)} kN*`]);
@@ -843,7 +843,7 @@ function scScenes(r){const c=r.c,a=r.a,p=r.p,S1=scene(),P=scene(),B=c.B*100,rp=r
  P.dh(0,xe,-45,`${f(r.Lt)} m`);P.dv(xe+16,0,B,`${f(c.B)} m`);
  return{sec:S1,ele:S2,pia:P,h:['Sezione longitudinale della scala',rp?'Schema statico della rampa e momento allo SLU':'Schema statico del gradino e momento allo SLU','Pianta della scala (sviluppo in linea)']}}
 NMS.bl.scn=blScenes;NMS.sc.scn=scScenes;
-function nmDraw(r){const G=r.G||(r.G=NMS[r.t].scn(r));scSvg($('#sec'),G.sec,{mh:300});scSvg($('#ele'),G.ele,{mh:260,pt:34});scSvg($('#pia'),G.pia,{mh:300});$('#h-sec').textContent=G.h[0];$('#h-ele').textContent=G.h[1];$('#h-pia').textContent=G.h[2]}
+function nmDraw(r){const G=r.G||(r.G=NMS[r.t].scn(r));scSvg($('#sec'),G.sec,{mh:300});scSvg($('#ele'),G.ele,{mh:260,pt:34});if(G.pia)scSvg($('#pia'),G.pia,{mh:300});else{$('#pia').innerHTML='';$('#pia').setAttribute('height',0)}$('#h-sec').textContent=G.h[0];$('#h-ele').textContent=G.h[1];$('#h-pia').textContent=G.h[2];$('#h-pia').classList.toggle('hide',!G.pia)}
 function nmFerri(r){const w=$('#nmx'),F=r.F||[];w.classList.toggle('hide',!F.length);if(!F.length)return;
  const sel=x=>{const o=x.ov;if(!o)return 'Ø'+x.d;const P=o.t==='p',cur=o.b.man?(P?`${o.b.d}/${o.b.p}`:`${o.b.n}x${o.b.d}`):'',L=P?barsP().map(b=>[`${b.d}/${b.p}`,bs(b)]):o.l;
   return `<select class="ovs" data-k="${o.k}" aria-label="Barre"><option value=""${cur?'':' selected'}>${bs(o.b.au)} auto</option>${L.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('')}</select>`};
@@ -855,14 +855,14 @@ function nmRender(){const t=S.t,M=NMS[t],o=M.get(),r=R0=M.calc(o),nko=r.C.filter
  $('#armh').textContent='Armature e particolari';$('#arm').innerHTML=r.arm.map(a=>`<li>${a}</li>`).join('');r.armT=r.arm.map(a=>a.replace(/<[^>]+>/g,''));
  $('#qh').textContent='Quantità indicative';$('#qt').innerHTML=r.qt.map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
  $('#ck').innerHTML=r.C.map(c=>`<div class="row ${c.ok?'':'no'}"><span class="t">${c.t}</span><span class="e">${c.ok?'OK':'NO'} ${f(Math.min(c.u,9.99)*100,0)}%</span><span class="v">${c.v}</span><span class="bar"><i style="width:${Math.min(c.u,1)*100}%"></i></span></div>`).join('');
- const nt=document.getElementById(t+'_note');if(nt)nt.textContent=t==='bl'?'Categoria A: balconi qk 4,0 kN/m², Hk 2,0 kN/m sul parapetto. Il muro o la trave che riceve il balcone va verificato a parte.':`Alzata ${f(r.a,1)} cm · 2a + p = ${f(2*r.a+r.p,1)} cm · pendenza ${f(r.al*180/Math.PI,1)}°. Scale comuni: qk 4,0 kN/m².`;
+ const nt=document.getElementById(t+'_note');if(nt)nt.textContent=t==='cn'?'Inserisci gli sforzi di progetto allo SLU. N positivo = trazione lungo l\'asta 1; M nel piano del giunto.':t==='bl'?'Categoria A: balconi qk 4,0 kN/m², Hk 2,0 kN/m sul parapetto. Il muro o la trave che riceve il balcone va verificato a parte.':`Alzata ${f(r.a,1)} cm · 2a + p = ${f(2*r.a+r.p,1)} cm · pendenza ${f(r.al*180/Math.PI,1)}°. Scale comuni: qk 4,0 kN/m².`;
  $('#rep').textContent=['RELAZIONE DI PREDIMENSIONAMENTO '+r.title.toUpperCase(),...[['Progetto',S.prj],['Committente',S.cmt],['Luogo',S.luo]].filter(x=>x[1].trim()).map(([a,v])=>`${a}: ${v.trim()}`),r.note.replace(/_/g,''),'','VERIFICHE',...r.C.map(c=>`${c.ok?'[OK]':'[NO]'} ${c.t}: ${c.v}  (${f(c.u*100,0)}%)`),'','ARMATURE E PARTICOLARI',...r.armT.map(a=>'- '+a),'',`Esito: ${r.ok?'tutte le verifiche soddisfatte':'verifiche non soddisfatte'}. Predimensionamento da validare a cura di tecnico abilitato.`].join('\n');
  if($('#reld').open)buildRel()}
 function nmRel(r){const B=[],h1=s=>B.push({k:'h1',s}),P=s=>B.push({k:'p',s}),F=(s,v)=>B.push({k:'f',s:[].concat(s),v}),TB=(h,rw,al,w)=>B.push({k:'tb',h,r:rw,al,w}),FG=(svg,cap,src,mw)=>B.push({k:'fig',svg,cap,src,mw});
  const pm=[['Progetto',S.prj],['Committente',S.cmt],['Luogo',S.luo]].filter(x=>String(x[1]).trim()),nko=r.C.filter(c=>!c.ok).length,G=r.G||NMS[r.t].scn(r);
  B.push({k:'hd',pm,t:r.title,s:`Relazione di calcolo · predimensionamento secondo ${r.sub} · ${new Date().toLocaleDateString('it-IT')}`});
  B.push({k:'kpi',it:r.kf.map(([a,b])=>[a,b.toLowerCase()]),ok:r.ok,es:r.ok?'Tutte le verifiche sono soddisfatte':`${nko} ${nko>1?'verifiche non soddisfatte':'verifica non soddisfatta'}`});
- h1('Oggetto e descrizione');P(r.desc);FG(null,G.h[0],'#sec');FG(null,G.h[2],'#pia');
+ h1('Oggetto e descrizione');P(r.desc);FG(null,G.h[0],'#sec');if(G.pia)FG(null,G.h[2],'#pia');
  r.rel.forEach((s,j)=>{h1(s.h);for(const it of s.it){if(it[0]==='p')P(it[1]);else if(it[0]==='f')F(it[1]);else TB(it[1],it[2])}if(j===0)FG(null,G.h[1],'#ele')});
  h1('Armature e particolari costruttivi');for(const a of r.armT||r.arm.map(a=>a.replace(/<[^>]+>/g,'')))P(a);
  if(r.F&&r.F.length){h1('Distinta dei ferri');TB(['Pos.','Elemento','Forma','Ø','N.','L [m]','L tot. [m]','kg'],[...r.F.map((x,j)=>[String(j+1),x.el,x.sh+(x.ov&&x.ov.b.man?', barre scelte dal progettista':''),String(x.d),String(x.n),f(x.L),f(x.Lt,1),f(x.kg,1)]),['','Totale acciaio B450C','','','','','',f(r.F.reduce((a,x)=>a+x.kg,0),0)]],'cllrrrrr',[.06,.3,.26,.06,.06,.08,.1,.08]);P('Lunghezze indicative, sovrapposizioni escluse; le barre a passo sono contate sulla larghezza dell\'elemento.')}
@@ -873,7 +873,7 @@ function nmDxf(r){const G=r.G||NMS[r.t].scn(r),o=[],P=(...x)=>{for(let j=0;j<x.l
  const LY={cc:'CLS',br:'MURI',wd:'LEGNO',ac:'ACCIAIO',vf:'IMPALCATO',mf:'DIAGRAMMI',stl:'ARMATURE',re:'ARMATURE',st:'PILASTRI',bm:'STRUTTURA',dm:'QUOTE',pa:'CARICHI',ar:'CARICHI',ln:'LINEE'};
  const ln=(x1,y1,x2,y2,l)=>P(0,'LINE',8,l,10,n(x1),20,n(y1),30,0,11,n(x2),21,n(y2),31,0),tx=(x,y,h,s,l='TESTI',a='start')=>{const t=asc(s);P(0,'TEXT',8,l,10,n(x-(a==='middle'?t.length*h*.42:a==='end'?t.length*h*.84:0)),20,n(y),30,0,40,n(h),1,t)};
  let oy=0;const th=50;
- [G.sec,G.ele,G.pia].forEach((g,gi)=>{const[x0,y0,x1,y1]=g.b,X=x=>(x-x0)*10,Y=y=>oy+(y-y1)*10;
+ [G.sec,G.ele,G.pia].forEach((g,gi)=>{if(!g)return;const[x0,y0,x1,y1]=g.b,X=x=>(x-x0)*10,Y=y=>oy+(y-y1)*10;
   tx(0,oy+th*3,th*1.4,G.h[gi].toUpperCase()+(gi?'':' - '+r.title+' - quote in mm'));
   for(const e of g.E){const l=LY[e.c]||'LINEE';
    if(e.k==='p')e.p.forEach((q,j)=>{if(j<e.p.length-1||e.cl){const w=e.p[(j+1)%e.p.length];ln(X(q[0]),Y(q[1]),X(w[0]),Y(w[1]),l)}});
@@ -887,7 +887,149 @@ function nmDxf(r){const G=r.G||NMS[r.t].scn(r),o=[],P=(...x)=>{for(let j=0;j<x.l
  const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(lay.length)];
  for(const[nm,c]of lay)H.push('0','LAYER','2',nm,'70','0','62',String(c),'6','CONTINUOUS');H.push('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
  return[...H,...o.map(String),'0','ENDSEC','0','EOF'].join('\r\n')+'\r\n'}
-const nmName=()=>S.t==='bl'?`balcone-${{c:'ca',a:'acciaio',w:'legno'}[S.K.st]}-${S.K.sc==='p'?'pilastri':'sbalzo'}-${S.K.L}x${S.K.B}`:`scala-${{r:'rampa-ca',g:'gradini-ca',w:'gradini-legno'}[S.C.tp]}-${S.C.na}-alzate`;
+const nmName=()=>S.t==='cn'?`collegamento-${S.N.tp}-N${S.N.N}-V${S.N.V}`:S.t==='bl'?`balcone-${{c:'ca',a:'acciaio',w:'legno'}[S.K.st]}-${S.K.sc==='p'?'pilastri':'sbalzo'}-${S.K.L}x${S.K.B}`:`scala-${{r:'rampa-ca',g:'gradini-ca',w:'gradini-legno'}[S.C.tp]}-${S.C.na}-alzate`;
+/* ---- connessioni e saldature ---- */
+const CNT={ll:'Legno–legno, un piano di taglio',lll:'Legno–legno–legno, due piani di taglio',la:'Legno–acciaio, piastra esterna',lal:'Legno–acciaio–legno, piastra interna a scomparsa',vx:'Viti a trazione nel legno (estrazione)',aa:'Acciaio–acciaio bullonata',sw:'Saldatura a cordoni d\'angolo'};
+const CNW=o=>!/^(aa|sw)$/.test(o.tp),CNG=o=>o.tp!=='sw',BAS={12:84.3,14:115,16:157,18:192,20:245,22:303,24:353,27:459,30:561},BCL={'4.6':[240,400],'5.6':[300,500],'8.8':[640,800],'10.9':[900,1000]},FUA={S235:[235,360,.8],S275:[275,430,.85],S355:[355,510,.9]};
+const KMD={p:['permanente',.6,.5],l:['lunga',.7,.55],m:['media',.8,.65],s:['breve',.9,.7],i:['istantanea',1.1,.9]};
+const FN=[
+ {g:'Sforzi sul nodo (valori di progetto allo SLU)'},
+ {k:'im',d:'',l:'Importa gli sforzi da un calcolo',o:{'':'Inserimento a mano',bl:'Balcone: attacco al muro (V, M)',sc:'Scala: gradino a sbalzo (V, M)',t1:'Tetto: travetto sulla banchina (V)',t2:'Tetto: travetto sul colmo (V)',t3:'Tetto: appoggio del colmo (V)'},w:1},
+ {k:'ps',txt:1,l:'Oppure incolla i valori (es. N=12,5 V=8 M=1,2)',w:1},
+ {k:'N',d:10,l:'Sforzo assiale N (kN), lungo l\'asta 1',min:-5000,max:5000,st:.1},
+ {k:'V',d:8,l:'Taglio V (kN), trasversale all\'asta 1',min:-5000,max:5000,st:.1},
+ {k:'M',d:0,l:'Momento M nel piano del giunto (kNm)',min:-2000,max:2000,st:.05},
+ {k:'Ft',d:0,l:'Trazione totale sui bulloni, fuori piano (kN)',min:0,max:5000,st:.5,c:o=>o.tp==='aa'},
+ {g:'Tipo di collegamento'},
+ {k:'tp',d:'ll',l:'Collegamento',o:CNT,w:1},
+ {g:'Legno',c:CNW},
+ {k:'wm',d:'GL24h',l:'Legno',o:'WT'},
+ {k:'t1',d:80,l:'Spessore dell\'elemento 1 (mm)',min:18,max:400,st:1},
+ {k:'t2',d:120,l:'Spessore dell\'elemento 2 (mm)',min:18,max:600,st:1,c:o=>/^(ll|lll|vx)$/.test(o.tp)},
+ {k:'be',d:0,l:'Angolo tra le fibre delle due aste (°)',min:0,max:90,st:5,c:o=>/^(ll|lll)$/.test(o.tp)},
+ {k:'cs',d:1,l:'Classe di servizio',o:{1:'1 – interno riscaldato',2:'2 – interno non riscaldato, coperto',3:'3 – esterno esposto'}},
+ {k:'du',d:'m',l:'Durata del carico',o:Object.fromEntries(Object.entries(KMD).map(([k,v])=>[k,v[0]]))},
+ {g:'Connettori',c:CNG},
+ {k:'fa',d:'b',l:'Connettore',o:{v:'Viti da legno',b:'Bulloni',s:'Spinotti',c:'Chiodi'},c:o=>CNW(o)&&o.tp!=='vx'},
+ {k:'d',d:12,l:'Diametro (mm)',min:3,max:30,st:.5,c:CNW},
+ {k:'lv',d:160,l:'Lunghezza della vite o del chiodo (mm)',min:30,max:600,st:5,c:o=>CNW(o)&&(o.tp==='vx'||/^[vc]$/.test(o.fa))},
+ {k:'va',d:90,l:'Angolo tra vite e fibre (°)',min:30,max:90,st:5,c:o=>o.tp==='vx'},
+ {k:'bd',d:16,l:'Bulloni (mm)',o:Object.fromEntries(Object.keys(BAS).map(k=>[k,'M'+k])),c:o=>o.tp==='aa'},
+ {k:'bc',d:'8.8',l:'Classe dei bulloni',o:oo(Object.keys(BCL)),c:o=>o.tp==='aa'||(CNW(o)&&o.fa==='b'&&o.tp!=='vx')},
+ {k:'ns',d:1,l:'Piani di taglio',o:oo([1,2]),c:o=>o.tp==='aa'},
+ {k:'nf',d:3,l:'Connettori per fila (lungo l\'asta 1)',min:1,max:12,st:1},
+ {k:'nr',d:2,l:'Numero di file',min:1,max:8,st:1},
+ {k:'a1',d:90,l:'Passo nella fila a₁ / p₁ (mm)',min:10,max:600,st:5},
+ {k:'a2',d:60,l:'Distanza tra le file a₂ / p₂ (mm)',min:10,max:600,st:5},
+ {k:'a3',d:100,l:'Distanza dall\'estremità a₃ / e₁ (mm)',min:10,max:600,st:5},
+ {k:'a4',d:50,l:'Distanza dal bordo a₄ / e₂ (mm)',min:10,max:600,st:5},
+ {g:'Acciaio',c:o=>/^(la|lal|aa|sw)$/.test(o.tp)},
+ {k:'ag',d:'S275',l:'Acciaio delle piastre',o:oo(Object.keys(FUA))},
+ {k:'tpl',d:8,l:'Spessore della piastra (mm)',min:2,max:60,st:1,c:o=>o.tp!=='sw'},
+ {k:'tp2',d:10,l:'Spessore della seconda piastra (mm)',min:2,max:60,st:1,c:o=>o.tp==='aa'},
+ {g:'Saldatura',c:o=>o.tp==='sw'},
+ {k:'wt',d:'t',l:'Giunto',o:{t:'A T: piatto saldato di testa su una piastra',s:'A sovrapposizione: cordoni laterali paralleli a N'},w:1},
+ {k:'wa',d:5,l:'Altezza di gola a (mm)',min:3,max:20,st:.5},
+ {k:'wl',d:150,l:'Lunghezza di ogni cordone (mm)',min:30,max:2000,st:5},
+ {k:'wn',d:2,l:'Numero di cordoni',o:oo([1,2])},
+ {k:'wp',d:10,l:'Spessore minimo delle parti saldate (mm)',min:3,max:60,st:1}];
+NMS.cn={F:FN,get:()=>S.N,set:o=>{S.N=saneN(o)}};
+function cnImp(k){try{if(k==='bl'){const r=blCalc(S.K);return{N:0,V:r.V,M:r.pil?0:r.Mn}}if(k==='sc'){const r=scCalc(S.C);return{N:0,V:Math.abs(r.Vs||0),M:Math.abs(r.Ms||0)}}
+ const r=ttCalc(S.T);return{N:0,M:0,V:k==='t1'?r.rB.e.RA:k==='t2'?Math.max(...r.ER.map(e=>e.RB)):r.CO.qmax*r.Lc/2}}catch(e){return null}}
+function saneN(o){o=o&&typeof o==='object'?{...o}:{};if(o.im){const v=cnImp(o.im);if(v)Object.assign(o,{N:+v.N.toFixed(2),V:+v.V.toFixed(2),M:+v.M.toFixed(2)});o.im=''}
+ if(o.ps){const re=/([NVTM])[a-z]*\s*[=:]?\s*(-?\d+(?:[.,]\d+)?)/gi;let m,hit=0;while((m=re.exec(o.ps))){const k=m[1].toUpperCase()==='T'?'V':m[1].toUpperCase();o[k]=parseFloat(m[2].replace(',','.'));hit=1}if(hit)o.ps=''}
+ const n=nmSane(FN,o);n.nf=Math.round(n.nf);n.nr=Math.round(n.nr);if(n._st&&n._st!==n.tp){if(n.tp==='vx')Object.assign(n,{d:10,lv:200,nf:4,a1:70,a2:50,a3:100,a4:40});else if(n._st==='vx')Object.assign(n,{d:12,nf:3,a1:90,a2:60,a3:100,a4:50})}n._st=n.tp;if(n.tp==='vx')n.fa='v';if(n.fa==='s'&&n.tp==='la')n.fa='b';return n}
+// forza massima su un connettore di una griglia nf×nr con passi a1, a2: N lungo x, V lungo y, M attorno al baricentro
+function cnGrp(n,N,V,M){const P=[];for(let i=0;i<n.nf;i++)for(let j=0;j<n.nr;j++)P.push([(i-(n.nf-1)/2)*n.a1,(j-(n.nr-1)/2)*n.a2]);const Ip=P.reduce((a,p)=>a+p[0]*p[0]+p[1]*p[1],0),nt=P.length;let mx={F:0};
+ for(const p of P){const fx=N/nt-(Ip?M*1e3*p[1]/Ip:0),fy=V/nt+(Ip?M*1e3*p[0]/Ip:0),F=Math.hypot(fx,fy);if(F>=mx.F)mx={F,fx,fy,p}}return{P,Ip,nt,...mx,al:Math.atan2(Math.abs(mx.fy),Math.abs(mx.fx))}}
+function cnCalc(n){
+ const{C,rel,ck,sec}=nmCk(),warn=[],arm=[],qt=[],r={t:'cn',n,C,rel,warn,arm,qt,F:[]},N=n.N,V=n.V,M=n.M,tp=n.tp,g=tp==='sw'?null:cnGrp(n,N,V,M);r.g=g;
+ const s0=sec('Sforzi sul nodo');s0.P(`Il collegamento è verificato per gli sforzi di progetto allo stato limite ultimo: N = ${f(N)} kN lungo l'asse dell'asta 1 (positivo se di trazione), V = ${f(V)} kN in direzione trasversale${M?` e M = ${f(M)} kNm nel piano del giunto`:''}.`);
+ if(g){s0.P(`I ${g.nt} connettori sono disposti su ${n.nr} ${n.nr>1?'file':'fila'} da ${n.nf}, con passo ${f(n.a1,0)} mm nella fila e ${f(n.a2,0)} mm tra le file. N e V si dividono in parti uguali; il momento si ripartisce in proporzione alla distanza dal baricentro del gruppo (momento d'inerzia polare I_p = ${f(g.Ip/1e2,0)} cm²).`);
+  s0.F([`F_{N} = ~f{N}{n} = ${f(N/g.nt)} kN      F_{V} = ~f{V}{n} = ${f(V/g.nt)} kN${M?`      F_{M} = ~f{M·r_{max}}{I_p} = ${f(g.Ip?Math.abs(M)*1e3*Math.hypot(...g.p)/g.Ip:0)} kN`:''}`,`F_{Ed,max} = *${f(g.F)} kN* sul connettore più sollecitato, inclinata di ${f(g.al*180/Math.PI,0)}° rispetto all'asta 1`])}
+ if(CNW(n)){const W=WOOD[n.wm==='DUO'?'C24':n.wm],rk=W.rk,km=KMD[n.du][n.cs===3?2:1],gM=1.5,vx=tp==='vx',fa=n.fa,d=n.d,de=fa==='v'?.72*d:d,fu=fa==='v'?1000:fa==='b'?BCL[n.bc][1]:fa==='s'?360:600,My=.3*fu*de**2.6,bolt=fa==='b'||fa==='s'||de>6;
+  const fh0=bolt?.082*(1-.01*de)*rk:.082*rk*de**-.3,k90=1.35+.015*de,fha=a=>bolt?fh0/(k90*Math.sin(a)**2+Math.cos(a)**2):fh0;
+  const faxk=.52*d**-.5*Math.max(1,n.lv-n.t1)**-.1*rk**.8,lef=Math.max(0,Math.min(n.lv-n.t1,n.t2)-d),rad=n.va*Math.PI/180;
+  const sW=sec('Legno e connettori');
+  sW.P(`Legno ${ML(n.wm,10)} con massa volumica caratteristica ρ_k = ${rk} kg/m³, classe di servizio ${n.cs}, carico di durata ${KMD[n.du][0]}: k_mod = ${f(km,2)}. Per le unioni γ_M = 1,5 (NTC 2018 Tab. 4.4.III).`);
+  if(vx){const nt=g.nt,nef=nt**.9,Fax=nef*faxk*d*lef/(1.2*Math.cos(rad)**2+Math.sin(rad)**2)*1,dh=1.8*d,Fh=nef*10.5*dh*dh*(rk/350)**.8,Ft=nt*.75*Math.PI*(.65*d)**2/4*1000*.8/1.25*gM/km,Rk=Math.min(Fax,Fh),Rd=Math.min(km*Rk/gM,nt*Math.PI*(.65*d)**2/4*1000*.9/1.25)/1e3;
+   const a1=fha(Math.PI/2),t1=n.t1,t2=Math.max(1,n.lv-n.t1),be=1,Rv=Math.min(a1*t1*de,a1*t2*de,1.05*a1*t1*de/3*(Math.sqrt(4+12*My/(a1*de*t1*t1))-1),1.15*Math.sqrt(2*My*a1*de))*km/gM/1e3;
+   const Na=Math.max(0,N)/nt,Va=Math.hypot(V,M?g.F*nt:0)/nt,u=(Na/(Rd/nt))**2+(Va/Rv)**2;
+   sW.P(`Viti Ø${f(d,1)}×${f(n.lv,0)} mm a filetto parziale o totale, inclinate di ${f(n.va,0)}° rispetto alle fibre, con ${f(lef,0)} mm di filetto utile nell'elemento 2. La resistenza a trazione è la minore tra estrazione del filetto, attraversamento della testa (d_h ≈ 1,8·d, f_head = 10,5 MPa) e rottura della vite (EC5 §8.7.2).`);
+   sW.F([`f_{ax,k} = 0,52·d^{−0,5}·l_{ef}^{−0,1}·ρ_k^{0,8} = *${f(faxk,2)} MPa*      n_{ef} = n^{0,9} = ${f(nef,2)}`,`F_{ax,Rk} = ~f{n_{ef}·f_{ax,k}·d·l_{ef}}{1,2·cos^2α + sin^2α} = *${f(Fax/1e3,1)} kN*      F_{head,Rk} = n_{ef}·f_{head}·d_h^2·(~f{ρ_k}{350})^{0,8} = *${f(Fh/1e3,1)} kN*`,`F_{ax,Rd} = k_{mod}·~f{min(F_{ax,Rk}; F_{head,Rk})}{γ_M} = *${f(Rd,1)} kN*      F_{v,Rd} = *${f(Rv,2)} kN* per vite`]);
+   ck('Trazione delle viti (estrazione)',`NEd = ${f(Math.max(0,N),1)} kN ≤ Fax,Rd = ${f(Rd,1)} kN (${nt} viti Ø${f(d,1)}×${f(n.lv,0)}, lef = ${f(lef,0)} mm; governa ${Fax<=Fh?'l\'estrazione del filetto':'l\'attraversamento della testa'})`,Math.max(0,N)/Rd);
+   if(N<0)warn.push('N è di compressione: le viti a trazione non lavorano; la compressione passa per contatto tra i legni.');
+   if(Va>0)ck('Taglio e interazione',`Fv,Ed = ${f(Va,2)} kN ≤ Fv,Rd = ${f(Rv,2)} kN per vite; (Fax,Ed/Fax,Rd)² + (Fv,Ed/Fv,Rd)² = ${f(u,2)} ≤ 1 (EC5 §8.3.3)`,Math.max(u,Va/Rv));
+   ck('Geometria delle viti',`filetto utile ${f(lef,0)} mm ≥ 6·d = ${f(6*d,0)} mm; interassi a₁ ${f(n.a1,0)} ≥ 7·d = ${f(7*d,0)} mm, a₂ ${f(n.a2,0)} ≥ 5·d = ${f(5*d,0)} mm; bordo ${f(n.a4,0)} ≥ 4·d = ${f(4*d,0)} mm; estremità ${f(n.a3,0)} ≥ 10·d = ${f(10*d,0)} mm`,Math.max(6*d/Math.max(lef,1),7*d/n.a1,n.nr>1?5*d/n.a2:0,4*d/n.a4,10*d/n.a3));
+   arm.push(`<b>${nt} viti Ø${f(d,1)}×${f(n.lv,0)} mm</b> a ${f(n.va,0)}° rispetto alle fibre: resistenza a trazione ${f(Rd,1)} kN, a taglio ${f(Rv,2)} kN per vite.`);r.Rd=Rd;r.u=Math.max(0,N)/Rd}
+  else{const dbl=tp==='lll'||tp==='lal',stl=tp==='la'||tp==='lal',al=g.al,a1_=fha(al),a2_=fha(Math.abs(n.be*Math.PI/180-al)),t1=fa==='v'||fa==='c'?Math.min(n.t1,n.lv):n.t1,t2=stl?0:(fa==='v'||fa==='c')&&!dbl?Math.min(n.t2,Math.max(1,n.lv-n.t1)):n.t2,be=stl?1:a2_/a1_,fh=a1_;
+   // effetto fune
+   const Fax=fa==='b'?Math.min(.9*fu*.78*Math.PI*d*d/4,3*2.5*Math.PI/4*((3*d)**2-d*d)):fa==='v'?faxk*d*Math.max(0,(stl?n.lv-n.tpl:t2)-d):0,pc=fa==='b'?.25:fa==='v'?1:fa==='c'?.15:0,rope=J=>J+Math.min(Fax/4,pc*J);
+   let modes;
+   if(!stl&&!dbl){const q=t2/t1;modes=[['a: rifollamento del legno 1',fh*t1*de],['b: rifollamento del legno 2',be*fh*t2*de],['c: rotazione rigida del connettore',rope(fh*t1*de/(1+be)*(Math.sqrt(be+2*be*be*(1+q+q*q)+be**3*q*q)-be*(1+q)))],['d: una cerniera plastica nel legno 2',rope(1.05*fh*t1*de/(2+be)*(Math.sqrt(2*be*(1+be)+4*be*(2+be)*My/(fh*de*t1*t1))-be))],['e: una cerniera plastica nel legno 1',rope(1.05*fh*t2*de/(1+2*be)*(Math.sqrt(2*be*be*(1+be)+4*be*(1+2*be)*My/(fh*de*t2*t2))-be))],['f: due cerniere plastiche',rope(1.15*Math.sqrt(2*be/(1+be))*Math.sqrt(2*My*fh*de))]]}
+   else if(!stl)modes=[['g: rifollamento dei legni laterali',fh*t1*de],['h: rifollamento del legno centrale',.5*be*fh*t2*de],['j: una cerniera plastica per piano',rope(1.05*fh*t1*de/(2+be)*(Math.sqrt(2*be*(1+be)+4*be*(2+be)*My/(fh*de*t1*t1))-be))],['k: due cerniere plastiche per piano',rope(1.15*Math.sqrt(2*be/(1+be))*Math.sqrt(2*My*fh*de))]];
+   else if(dbl)modes=[['f: rifollamento del legno',fh*t1*de],['g: una cerniera plastica',rope(fh*t1*de*(Math.sqrt(2+4*My/(fh*de*t1*t1))-1))],['h: due cerniere plastiche',rope(2.3*Math.sqrt(My*fh*de))]];
+   else{const thin=Math.min(.4*fh*t1*de,rope(1.15*Math.sqrt(2*My*fh*de))),thick=Math.min(fh*t1*de,rope(fh*t1*de*(Math.sqrt(2+4*My/(fh*de*t1*t1))-1)),rope(2.3*Math.sqrt(My*fh*de))),w=Math.min(1,Math.max(0,(n.tpl-.5*de)/(.5*de)));modes=[[`piastra ${n.tpl<=.5*de?'sottile':n.tpl>=de?'spessa':'intermedia (interpolazione)'}: minimo dei modi EC5 (8.9)–(8.10)`,thin+(thick-thin)*w]]}
+   const Rk=Math.min(...modes.map(m=>m[1])),gov=modes.find(m=>m[1]===Rk)[0],np=dbl?2:1,nefR=bolt?Math.min(n.nf,n.nf**.9*Math.pow(n.a1/(13*de),.25)):n.nf**(n.a1>=14*de?1:n.a1>=10*de?.85:n.a1>=7*de?.7:.5),kn=Math.cos(al)**2*nefR/n.nf+Math.sin(al)**2,Rd=km*Rk*np/gM/1e3,Rde=Rd*kn;
+   sW.P(`${{v:'Viti',b:'Bulloni',s:'Spinotti',c:'Chiodi'}[fa]} Ø${f(d,1)} mm${fa==='v'?` (diametro efficace ${f(de,1)} mm)`:''} con f_u = ${fu} MPa; ${dbl?'due piani':'un piano'} di taglio. La forza sul connettore più sollecitato forma un angolo di ${f(al*180/Math.PI,0)}° con le fibre dell'elemento 1. La resistenza per piano di taglio è il minimo dei modi di rottura di Johansen (EC5 §8.2.${stl?3:2}), con l'effetto fune dove ammesso.`);
+   sW.F([`M_{y,Rk} = 0,3·f_u·d^{2,6} = *${f(My/1e3,1)} Nm*      f_{h,0,k} = ${bolt?'0,082·(1 − 0,01·d)·ρ_k':'0,082·ρ_k·d^{−0,3}'} = *${f(fh0,1)} MPa*`,bolt?`f_{h,α,k} = ~f{f_{h,0,k}}{k_{90}·sin^2α + cos^2α} = *${f(a1_,1)} MPa*${stl?'':`      f_{h,2,k} = *${f(a2_,1)} MPa*      β = ${f(be,2)}`}      (k_{90} = ${f(k90,2)})`:`f_{h,1,k} = f_{h,2,k} = ${f(fh0,1)} MPa`]);
+   sW.TB(['Modo di rottura','F_{v,Rk} per piano [kN]'],modes.map(m=>[m[0],m[1]===Rk?`*${f(m[1]/1e3,2)}*`:f(m[1]/1e3,2)]));
+   sW.F([`F_{v,Rd} = k_{mod}·~f{F_{v,Rk}}{γ_M}${dbl?'·2':''} = ${f(km,2)}·~f{${f(Rk/1e3,2)}}{1,5}${dbl?'·2':''} = *${f(Rd,2)} kN* per connettore`,`n_{ef} = ${bolt?'min(n; n^{0,9}·(a_1/13d)^{0,25})':'n^{k_{ef}}'} = ${f(nefR,2)} su ${n.nf}      riduzione per la componente parallela alle fibre: ${f(kn,2)}      F_{v,Rd,ef} = *${f(Rde,2)} kN*`]);
+   ck('Resistenza dei connettori',`FEd,max = ${f(g.F,2)} kN ≤ Fv,Rd,ef = ${f(Rde,2)} kN per connettore (${g.nt} ${{v:'viti',b:'bulloni',s:'spinotti',c:'chiodi'}[fa]} Ø${f(d,1)}, modo ${gov.split(':')[0]}, nef = ${f(nefR,2)} su ${n.nf})`,g.F/Rde);
+   const ca=Math.abs(Math.cos(al)),sa=Math.abs(Math.sin(al)),m1=bolt?(fa==='s'?(3+2*ca)*d:(4+ca)*d):(5+7*ca)*d*(rk>420?1.4:1),m2=bolt?(fa==='s'?3:4)*d:5*d,m3=bolt?Math.max(7*d,80):(10+5*ca)*d,m4=bolt?Math.max((2+2*sa)*d,3*d):(5+(d<5?2:5)*sa)*d;
+   ck('Interassi e distanze dai bordi',`a₁ = ${f(n.a1,0)} ≥ ${f(m1,0)} mm; a₂ = ${f(n.a2,0)} ≥ ${f(m2,0)} mm; estremità a₃ = ${f(n.a3,0)} ≥ ${f(m3,0)} mm; bordo a₄ = ${f(n.a4,0)} ≥ ${f(m4,0)} mm (EC5 Tab. 8.${bolt?(fa==='s'?5:4):2})`,Math.max(n.nf>1?m1/n.a1:0,n.nr>1?m2/n.a2:0,m3/n.a3,m4/n.a4));
+   if(fa==='v'||fa==='c')ck('Infissione',`lunghezza ${f(n.lv,0)} mm: nell'elemento ${stl?'di legno':'2'} entrano ${f(stl?n.lv-n.tpl:n.lv-n.t1,0)} mm ≥ ${fa==='v'?'6':'8'}·d = ${f((fa==='v'?6:8)*d,0)} mm`,(fa==='v'?6:8)*d/Math.max(1,stl?n.lv-n.tpl:n.lv-n.t1));
+   if(stl){const A=FUA[n.ag],npl=tp==='la'?1:2,Fb=2.5*Math.min(1,n.a3/(3*(d+1)))*A[1]*d*n.tpl/1.25/1e3,bw=2*n.a4+(n.nr-1)*n.a2,An=(bw-n.nr*(d+1))*n.tpl,Nu=Math.min(bw*n.tpl*A[0]/1.05,.9*An*A[1]/1.25)/1e3,Fp=g.F*(tp==='la'?1:1);
+    sW.F([`piastra ${n.ag}, t = ${f(n.tpl,0)} mm: F_{b,Rd} = ~f{2,5·α_b·f_u·d·t}{γ_{M2}} = *${f(Fb,1)} kN*      N_{pl/u,Rd} = min(~f{A·f_y}{γ_{M0}}; ~f{0,9·A_{net}·f_u}{γ_{M2}}) = *${f(Nu,0)} kN* (larghezza ${f(bw,0)} mm)`]);
+    ck('Piastra d\'acciaio',`rifollamento: FEd = ${f(Fp,2)} kN ≤ Fb,Rd = ${f(Fb,1)} kN; sezione netta: |N| = ${f(Math.abs(N),1)} kN ≤ ${f(Nu,0)} kN (${n.ag}, t = ${f(n.tpl,0)} mm, larghezza ${f(bw,0)} mm)`,Math.max(Fp/Fb,Math.abs(N)/Nu))}
+   arm.push(`<b>${g.nt} ${{v:'viti',b:'bulloni',s:'spinotti',c:'chiodi'}[fa]} Ø${f(d,1)}${fa==='v'||fa==='c'?'×'+f(n.lv,0):''}</b>${fa==='b'?' classe '+n.bc+' con rondelle 3d':''} su ${n.nr} ${n.nr>1?'file':'fila'} da ${n.nf}: Fv,Rd ${f(Rde,2)} kN per connettore, capacità del gruppo ${f(Rde*g.nt,1)} kN${M?' (senza momento)':''}.`,`Passo ${f(n.a1,0)} mm, file a ${f(n.a2,0)} mm, estremità ${f(n.a3,0)} mm, bordo ${f(n.a4,0)} mm${fa==='b'?`; fori Ø${f(d+1,0)} mm`:fa==='s'?'; fori del diametro dello spinotto':de>6?`; preforo Ø${f(.7*d,0)} mm`:''}.`);
+   warn.push('Non sono verificati la rottura a blocco del legno (EC5 Appendice A), lo spacco per forze perpendicolari alle fibre (EC5 §8.1.4) e la sezione netta delle aste: vanno controllati a parte.');r.Rd=Rde;r.u=g.F/Rde}
+  qt.push(['Connettori',`${g.nt} Ø${f(d,1)}`])}
+ else if(tp==='aa'){const A=FUA[n.ag],B=BCL[n.bc],d=n.bd,d0=d+(d<=24?2:3),As=BAS[d],tm=n.ns===2?Math.min(2*n.tpl,n.tp2):Math.min(n.tpl,n.tp2),av=n.bc==='10.9'?.5:.6,Fv=av*B[1]*As*n.ns/1.25/1e3,ab=Math.min(n.a3/(3*d0),n.nf>1?n.a1/(3*d0)-.25:9,B[1]/A[1],1),k1=Math.min(2.8*n.a4/d0-1.7,n.nr>1?1.4*n.a2/d0-1.7:9,2.5),Fb=k1*ab*A[1]*d*tm/1.25/1e3,FtR=.9*B[1]*As/1.25/1e3,Bp=.6*Math.PI*1.6*d*Math.min(n.tpl,n.tp2)*A[1]/1.25/1e3,ft=n.Ft/g.nt,bw=2*n.a4+(n.nr-1)*n.a2,An=(bw-n.nr*d0)*tm,Nu=Math.min(bw*tm*A[0]/1.05,.9*An*A[1]/1.25)/1e3;
+  const s=sec('Bulloni e piastre');
+  s.P(`Unione a taglio con ${g.nt} bulloni M${d} classe ${n.bc} (f_{ub} = ${B[1]} MPa, A_s = ${As} mm²) in fori Ø${d0} mm, con ${n.ns===2?'due piani':'un piano'} di taglio passanti per la parte filettata. Piastre in ${n.ag} (f_y = ${A[0]}, f_u = ${A[1]} MPa) di spessore ${f(n.tpl,0)} e ${f(n.tp2,0)} mm; per il rifollamento si usa lo spessore minore${n.ns===2?' tra la piastra centrale e la somma delle due laterali':''}: ${f(tm,0)} mm. Verifiche secondo EN 1993-1-8 Tab. 3.4 e NTC 2018 §4.2.8.1, con γ_{M2} = 1,25.`);
+  s.F([`F_{v,Rd} = ~f{α_v·f_{ub}·A_s}{γ_{M2}}${n.ns===2?'·2':''} = ~f{${f(av,1)}·${B[1]}·${As}}{1,25}${n.ns===2?'·2':''} = *${f(Fv,1)} kN*`,`α_b = min(~f{e_1}{3·d_0}; ~f{p_1}{3·d_0} − ~f{1}{4}; ~f{f_{ub}}{f_u}; 1) = ${f(ab,2)}      k_1 = min(2,8·~f{e_2}{d_0} − 1,7; 1,4·~f{p_2}{d_0} − 1,7; 2,5) = ${f(k1,2)}`,`F_{b,Rd} = ~f{k_1·α_b·f_u·d·t}{γ_{M2}} = *${f(Fb,1)} kN*      F_{t,Rd} = ~f{0,9·f_{ub}·A_s}{γ_{M2}} = *${f(FtR,1)} kN*      B_{p,Rd} = *${f(Bp,1)} kN*`]);
+  ck('Taglio dei bulloni',`Fv,Ed = ${f(g.F,2)} kN ≤ Fv,Rd = ${f(Fv,1)} kN (M${d} classe ${n.bc}, ${n.ns} ${n.ns>1?'piani':'piano'} di taglio)`,g.F/Fv);
+  ck('Rifollamento delle piastre',`Fv,Ed = ${f(g.F,2)} kN ≤ Fb,Rd = ${f(Fb,1)} kN (t = ${f(tm,0)} mm, αb = ${f(ab,2)}, k1 = ${f(k1,2)})`,g.F/Fb);
+  if(n.Ft>0){ck('Trazione e punzonamento',`Ft,Ed = ${f(ft,2)} kN ≤ min(Ft,Rd; Bp,Rd) = ${f(Math.min(FtR,Bp),1)} kN per bullone`,ft/Math.min(FtR,Bp));ck('Taglio e trazione combinati',`Fv,Ed/Fv,Rd + Ft,Ed/(1,4·Ft,Rd) = ${f(g.F/Fv+ft/(1.4*FtR),2)} ≤ 1`,g.F/Fv+ft/(1.4*FtR))}
+  s.F([`N_{Rd} = min(~f{A·f_y}{γ_{M0}}; ~f{0,9·A_{net}·f_u}{γ_{M2}}) = min(${f(bw*tm*A[0]/1.05/1e3,0)}; ${f(.9*An*A[1]/1.25/1e3,0)}) = *${f(Nu,0)} kN*  (larghezza ${f(bw,0)} mm, ${n.nr} fori per sezione)`]);
+  ck('Sezione netta della piastra',`|N| = ${f(Math.abs(N),1)} kN ≤ NRd = ${f(Nu,0)} kN (piastra ${f(bw,0)}×${f(tm,0)} mm)`,Math.abs(N)/Nu);
+  ck('Interassi e distanze dai bordi',`e₁ = ${f(n.a3,0)} ≥ 1,2·d₀ = ${f(1.2*d0,0)} mm; e₂ = ${f(n.a4,0)} ≥ ${f(1.2*d0,0)} mm; p₁ = ${f(n.a1,0)} ≥ 2,2·d₀ = ${f(2.2*d0,0)} mm; p₂ = ${f(n.a2,0)} ≥ 2,4·d₀ = ${f(2.4*d0,0)} mm`,Math.max(1.2*d0/n.a3,1.2*d0/n.a4,n.nf>1?2.2*d0/n.a1:0,n.nr>1?2.4*d0/n.a2:0));
+  arm.push(`<b>${g.nt} bulloni M${d} classe ${n.bc}</b> in fori Ø${d0} mm su ${n.nr} ${n.nr>1?'file':'fila'} da ${n.nf}: Fv,Rd ${f(Fv,1)} kN, Fb,Rd ${f(Fb,1)} kN per bullone.`,`Piastre ${n.ag} da ${f(n.tpl,0)} e ${f(n.tp2,0)} mm, larghe almeno ${f(bw,0)} mm; serraggio secondo UNI EN 1090-2.`);qt.push(['Bulloni',`${g.nt} M${d} ${n.bc}`]);r.u=Math.max(g.F/Fv,g.F/Fb)}
+ else{const A=FUA[n.ag],a=n.wa,l=n.wl-2*a,nw=n.wn,Aw=nw*a*l,T=n.wt==='t',fw=A[1]/(A[2]*1.25);let sp,tpp,tl;
+  if(T){const nn=Math.abs(N)*1e3/Aw+6*Math.abs(M)*1e6/(nw*a*l*l);sp=nn/Math.SQRT2;tpp=sp;tl=Math.abs(V)*1e3/Aw}else{const Wp=n.wn>1?a*l*n.wp:a*l*l/6;sp=Math.abs(V)*1e3/Aw/Math.SQRT2;tpp=sp;tl=Math.abs(N)*1e3/Aw+(M?Math.abs(M)*1e6/(nw>1?a*l*Math.max(n.a2,50):a*l*l/6*1):0)}
+  const se=Math.sqrt(sp*sp+3*(tpp*tpp+tl*tl)),s=sec('Saldatura a cordoni d\'angolo');
+  s.P(`${nw>1?'Due cordoni':'Un cordone'} d'angolo con altezza di gola a = ${f(a,1)} mm e lunghezza ${f(n.wl,0)} mm; la lunghezza efficace toglie due volte la gola per i crateri d'estremità: l_{eff} = ${f(l,0)} mm. Acciaio ${n.ag}: f_u = ${A[1]} MPa, β_w = ${f(A[2],2)}. ${T?'Giunto a T: N tira il piatto perpendicolarmente alla piastra, V agisce lungo i cordoni, M flette il piatto nel proprio piano.':`Giunto a sovrapposizione: N corre lungo i cordoni, V è trasversale${M?`; il momento è equilibrato dalla coppia dei due cordoni, distanti ${f(Math.max(n.a2,50),0)} mm`:''}.`} Verifica con il metodo direzionale (EN 1993-1-8 §4.5.3.2, NTC 2018 §4.2.8.2.4).`);
+  s.F([`A_w = n·a·l_{eff} = ${nw}·${f(a,1)}·${f(l,0)} = ${f(Aw,0)} mm²`,`σ_⊥ = τ_⊥ = *${f(sp,1)} MPa*      τ_∥ = *${f(tl,1)} MPa*`,`√(σ_⊥^2 + 3·(τ_⊥^2 + τ_∥^2)) = *${f(se,1)} MPa* ≤ ~f{f_u}{β_w·γ_{M2}} = ~f{${A[1]}}{${f(A[2],2)}·1,25} = ${f(fw,0)} MPa      σ_⊥ ≤ ~f{0,9·f_u}{γ_{M2}} = ${f(.9*A[1]/1.25,0)} MPa`]);
+  ck('Resistenza dei cordoni',`σeq = ${f(se,1)} MPa ≤ fu/(βw·γM2) = ${f(fw,0)} MPa; σ⊥ = ${f(sp,1)} MPa ≤ 0,9·fu/γM2 = ${f(.9*A[1]/1.25,0)} MPa (gola ${f(a,1)} mm, ${nw}×${f(n.wl,0)} mm)`,Math.max(se/fw,sp/(.9*A[1]/1.25)));
+  ck('Geometria dei cordoni',`gola a = ${f(a,1)} mm ≥ 3 mm e ≤ 0,7·t = ${f(.7*n.wp,1)} mm; lunghezza efficace ${f(l,0)} mm ≥ max(30 mm; 6·a) = ${f(Math.max(30,6*a),0)} mm${!T?` e ≤ 150·a = ${f(150*a,0)} mm`:''}`,Math.max(3/a,a/(.7*n.wp),Math.max(30,6*a)/Math.max(l,1),!T?l/(150*a):0));
+  arm.push(`<b>${nw} ${nw>1?'cordoni':'cordone'} d'angolo a = ${f(a,1)} mm × ${f(n.wl,0)} mm</b> (lato z ≈ ${f(a*Math.SQRT2,1)} mm), acciaio ${n.ag}: σeq ${f(se,0)} MPa su ${f(fw,0)} MPa.`,'Saldature eseguite da saldatori qualificati (UNI EN ISO 9606-1) con procedimento qualificato; controlli secondo UNI EN 1090-2.');qt.push(['Saldatura',`${f(nw*n.wl/1e3,2)} m, gola ${f(a,1)} mm`]);r.u=se/fw}
+ r.ok=C.every(c=>c.ok);const um=Math.max(...C.map(c=>c.u));
+ r.kf=[[`${f(N,1)} kN`,'Sforzo assiale N'],[`${f(V,1)} kN`,'Taglio V'],[`${f(M,2)} kNm`,'Momento M'],[`${f(Math.min(um,9.99)*100,0)}%`,'Impegno massimo']];
+ r.title=`Collegamento: ${CNT[tp].toLowerCase()}`;r.sub=tp==='aa'||tp==='sw'?'NTC 2018 ed EN 1993-1-8':'NTC 2018, EC5 §8'+(tp==='la'||tp==='lal'?' ed EN 1993-1-8':'');
+ r.desc=`Questa relazione riporta la verifica di un collegamento di tipo «${CNT[tp].toLowerCase()}», sollecitato dagli sforzi di progetto N = ${f(N)} kN, V = ${f(V)} kN${M?` e M = ${f(M)} kNm`:''}.`;r.note=`${CNT[tp]}: N ${f(N)} kN, V ${f(V)} kN, M ${f(M)} kNm.`;
+ warn.push('Gli sforzi inseriti devono essere valori di progetto allo SLU; le aste collegate vanno verificate a parte.','Verifica da validare a cura di un tecnico abilitato; per viti e connettori speciali valgono i valori del benestare tecnico (ETA) del produttore, se più favorevoli o più restrittivi.');return r}
+function cnScenes(r){const n=r.n,tp=n.tp,S1=scene(),S2=scene();
+ if(tp==='sw'){const l=n.wl/10,a=n.wa/10,t=n.wp/10;
+  if(n.wt==='t'){S1.rc(-6,-t,12+t,t,'ac');S1.rc(0,0,t,8,'ac');for(const sx of n.wn>1?[-1,1]:[-1]){const x=sx<0?0:t;S1.pl([[x,0],[x+sx*a*1.41,0],[x,a*1.41]],'st')}S1.tx(t/2,9,'piatto','middle','mu').tx(t+3,2.5,`a ${f(n.wa,1)} mm`,'start','b');
+   S2.rc(0,-t,l,t,'ac');S2.rc(0,0,l,6,'ac');S2.ln(0,0,l,0,'stl');S2.dh(0,l,-t-4,`${f(n.wl,0)} mm`)}
+  else{const b=Math.max(n.a2,50)/10;S1.rc(0,0,l+6,t,'ac');S1.rc(-6,t,l+6,t,'ac');S1.pl([[l,t],[l+a*1.41,t],[l,t+a*1.41]],'st').tx(l/2,2*t+3,`a ${f(n.wa,1)} mm`,'middle','b');
+   S2.rc(-6,-3,l+12,b+6,'ac');S2.rc(0,0,l+8,b,'vf');S2.ln(0,0,l,0,'stl');if(n.wn>1)S2.ln(0,b,l,b,'stl');S2.dh(0,l,b+5,`${f(n.wl,0)} mm`)}
+  return{sec:S1,ele:S2,pia:null,h:['Sezione del giunto saldato','Vista dei cordoni','']}}
+ const g=r.g,w=CNW(n),d=(tp==='aa'?n.bd:n.d)/10,Lx=(2*n.a3+(n.nf-1)*n.a1)/10,Ly=(2*n.a4+(n.nr-1)*n.a2)/10,dbl=tp==='lll'||tp==='lal'||(tp==='aa'&&n.ns===2);
+ // sezione attraverso gli spessori
+ const lay=tp==='ll'||tp==='vx'?[[n.t1,'wd'],[n.t2,'wd']]:tp==='lll'?[[n.t1,'wd'],[n.t2,'wd'],[n.t1,'wd']]:tp==='la'?[[n.tpl,'ac'],[n.t1,'wd']]:tp==='lal'?[[n.t1,'wd'],[n.tpl,'ac'],[n.t1,'wd']]:n.ns===2?[[n.tpl,'ac'],[n.tp2,'ac'],[n.tpl,'ac']]:[[n.tpl,'ac'],[n.tp2,'ac']];
+ let y=0;const tot=lay.reduce((a,l)=>a+l[0],0)/10;lay.forEach(([t,c],j)=>{t/=10;S1.rc(j%2?-Ly*.15:0,-y-t,Ly*(j%2?1.3:1),t,c);S1.tx(Ly*1.2+2,-y-t/2,`${f(t*10,0)} mm`,'start','mu',4+(tot<Ly*.4?(j-(lay.length-1)/2)*15:0));y+=t});
+ for(let j=0;j<n.nr;j++){const x=(n.a4+j*n.a2)/10,ln=tp==='vx'||(w&&/^[vc]$/.test(n.fa))?Math.min(n.lv/10,tot):tot;S1.ln(x,.6,x,-ln-(ln===tot?.6:0),'stl');S1.ln(x-d*.8,.6,x+d*.8,.6,'stl')}
+ S1.dh(0,Ly,tot*.12+3,`${f(Ly*10,0)} mm`);
+ // vista del gruppo
+ S2.rc(0,0,Lx,Ly,w&&tp!=='la'?'wd':'ac');for(const p of g.P)S2.ci(Lx/2+p[0]/10,Ly/2+p[1]/10,d/2,'st');
+ S2.dh(0,n.a3/10,-Ly*.12-3,`${f(n.a3,0)}`);if(n.nf>1)S2.dh(n.a3/10,(n.a3+n.a1)/10,-Ly*.12-3,`${f(n.a1,0)}`);S2.dv(Lx*1.2+3,0,n.a4/10,`${f(n.a4,0)}`);if(n.nr>1)S2.dv(Lx*1.2+3,n.a4/10,(n.a4+n.a2)/10,`${f(n.a2,0)}`);
+ S2.ln(Lx,Ly/2,Lx*1.18,Ly/2,'pa').pl([[Lx*1.2,Ly/2],[Lx*1.14,Ly/2+Ly*.05],[Lx*1.14,Ly/2-Ly*.05]],'ar').tx(Lx*1.2,Ly/2,`N ${f(n.N,1)} kN`,'end','b',-12);
+ if(n.V)S2.ln(Lx/2,Ly,Lx/2,Ly*1.25,'pa').tx(Lx/2+2,Ly*1.25,`V ${f(n.V,1)} kN`,'start','b');
+ S2.tx(Lx/2,-Ly*.12-3,`F max ${f(g.F,2)} kN per connettore`,'middle','mu',26);
+ return{sec:S1,ele:S2,pia:null,h:['Sezione attraverso gli spessori','Vista del gruppo di connettori (quote in mm)','']}}
+NMS.cn.calc=cnCalc;NMS.cn.scn=cnScenes;NMS.cn.fix=n=>n.tp==='sw'?{k:'wl',l:[...Array(40)].map((_,j)=>n.wl+10*(j+1)),lab:v=>`cordoni da ${v} mm`}:{k:'nf',l:[...Array(12)].map((_,j)=>n.nf+j+1).filter(v=>v<=12),lab:v=>`${v} connettori per fila`};
 /* ==== FINE MODULI ==== */
 const DT={md:'p',lw:8,lb:10,sl:.5,pd:35,hc:1.6,sp:.6,pr:'Bergamo',zn:'a',as:250,ce:'n',mn:'cp',gi:.35,ga:0,qh:.5,tm:'C24',tb:10,th:20,ti:60,tv:2.5,cm:'GL24h',cb:16,ch:36,nc:2,ca:30,bm:'c',bb:14,bh:12,bl:2,cl:2};
 const RT={lw:[3,20],lb:[2,40],sl:[0,1.5],pd:[5,100],hc:[.2,9],sp:[0,1.5],as:[0,2500],gi:[0,3],ga:[0,3],qh:[0,2],tb:[5,30],th:[8,40],ti:[30,120],tv:[1.5,5],cb:[8,30],ch:[12,120],nc:[1,6],ca:[8,60],bb:[8,30],bh:[6,30],bl:[.5,6],cl:[1,3]};
@@ -1357,7 +1499,7 @@ function sane(){
  if(!Array.isArray(S.lay)||!S.lay.length)S.lay=D.lay.map(o=>({...o}));
  S.lay=S.lay.slice(0,14).map(l=>({n:String(l.n||'Strato').slice(0,60),s:Math.max(0,+l.s||0),g:Math.max(0,+l.g||0),p:Math.max(0,+l.p||0),o:l.o==='i'?'i':'s'}));
  if(!CAT[S.cat])S.cat='A';if(!CAT2[S.cat2])S.cat2='0';if(!CLS[S.cls])S.cls='C25/30';if(!EXP[S.xc])S.xc='XC1';{const o=S.ov&&typeof S.ov==='object'?S.ov:{},cl=a=>(Array.isArray(a)?a:[]).slice(0,6).map(v=>v&&[8,10,12,14,16,18,20].includes(+v.d)&&+v.n>=1&&+v.n<=4?{n:Math.round(+v.n),d:+v.d}:null);S.ov={p:cl(o.p),s:cl(o.s)}}if(!WOOD[S.mat])S.mat='C24';{const z=SEZ[WT[S.mat].k];S.wb=snap(+S.wb||12,z.b);S.wh=snap(+S.wh||22,z.h)}
- if(S.t!=='wd'&&S.t!=='tt'&&!isNM(S.t))S.t='lc';S.T=saneT(S.T);S.K=saneK(S.K);S.C=saneC(S.C);if(!/^[ais]$/.test(S.vL))S.vL='a';if(!/^[ais]$/.test(S.vR))S.vR='a';S.n=Math.min(5,Math.max(1,Math.round(+S.n||1)));
+ if(S.t!=='wd'&&S.t!=='tt'&&!isNM(S.t))S.t='lc';S.T=saneT(S.T);S.K=saneK(S.K);S.C=saneC(S.C);S.N=saneN(S.N);if(!/^[ais]$/.test(S.vL))S.vL='a';if(!/^[ais]$/.test(S.vR))S.vR='a';S.n=Math.min(5,Math.max(1,Math.round(+S.n||1)));
  for(const k of['L','L2','L3','L4','L5'])S[k]=Math.min(12,Math.max(1,+S[k]||5));
  for(const k of['cL','cR'])S[k]=Math.min(3,Math.max(0,+S[k]||0));if(![0,10,15,20,25,30].includes(+S.dr))S.dr=0;S.dr=+S.dr;
  for(const k of['L','R','1','2','I']){S['mw'+k]=Math.min(100,Math.max(10,+S['mw'+k]||30));if(S['ms'+k]!=='e')S['ms'+k]='n'}
@@ -1393,7 +1535,7 @@ const vEnd=(n,j)=>j===0&&S.vL!=='a'?S.vL:j===n&&S.vR!=='a'?S.vR:'',VNM=v=>v==='i
 const hW=S=>S.wh+S.tv+(S.wt==='c'?S.sc:0);
 // i vecchi salvataggi hanno solo l'interasse: la pignatta è la differenza
 const mig=o=>{if(o&&o.i&&o.pw==null)o.pw=o.i-(o.b0||10);return o};
-$('#rst').closest('fieldset').insertAdjacentHTML('beforebegin',nmBuild('bl',FK)+nmBuild('sc',FC));
+$('#rst').closest('fieldset').insertAdjacentHTML('beforebegin',nmBuild('bl',FK)+nmBuild('sc',FC)+nmBuild('cn',FN));
 try{Object.assign(S,mig(JSON.parse(localStorage.getItem(KEY)||'{}')))}catch(e){}
 sane();
 
@@ -3096,9 +3238,9 @@ function vis(){{const y=S.st,q=(c,h)=>document.querySelectorAll(c).forEach(e=>e.
  if(wc)for(const id of['n','vL','vR','cL','cR'])$('#'+id).closest('label').classList.add('hide');if(wc)$('#drl').classList.add('hide');
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.t));
  document.querySelectorAll('fieldset[data-t]').forEach(fs=>fs.classList.toggle('hide',fs.dataset.t!==S.t));
- const nm=isNM(S.t),tt=S.t==='tt';document.querySelectorAll('#f fieldset:not([data-t])').forEach(fs=>{if(!fs.querySelector('#rst'))fs.classList.toggle('hide',tt||nm)});nmVis('bl');nmVis('sc');
+ const nm=isNM(S.t),tt=S.t==='tt';document.querySelectorAll('#f fieldset:not([data-t])').forEach(fs=>{if(!fs.querySelector('#rst'))fs.classList.toggle('hide',tt||nm)});nmVis('bl');nmVis('sc');nmVis('cn');
  $('#impl').classList.toggle('hide',tt||nm);$('#x-ifc').classList.toggle('hide',nm);$('#ttx').classList.toggle('hide',!tt);$('#lcx').classList.toggle('hide',S.t!=='lc');if(!nm)$('#nmx').classList.add('hide');$('#pial').classList.toggle('hide',tt||nm);
- $('#h-sec').textContent=tt?'Sezione trasversale del tetto':'Sezione trasversale';$('#h-ele').textContent=tt?'Travetto: schema statico e inviluppi SLU':'Prospetto e inviluppi di momento e taglio allo SLU';$('#h-pia').textContent=tt?'Pianta della copertura':'Pianta delle carpenterie e muri';
+ $('#h-sec').textContent=tt?'Sezione trasversale del tetto':'Sezione trasversale';$('#h-ele').textContent=tt?'Travetto: schema statico e inviluppi SLU':'Prospetto e inviluppi di momento e taglio allo SLU';$('#h-pia').textContent=tt?'Pianta della copertura':'Pianta delle carpenterie e muri';$('#h-pia').classList.remove('hide');
  if(tt)visT();
 }
 function drawPls(){
@@ -3110,7 +3252,7 @@ function drawPls(){
 function optsW(){const z=SEZ[WT[S.mat].k],g=WT[S.mat].k==='g',d=WT[S.mat].k==='d';
  $('#wb').innerHTML=z.b.map(v=>`<option value="${v}">${v}${d?(v>16?' – trilama':' – bilama'):''}</option>`).join('');
  $('#wh').innerHTML=z.h.map(v=>`<option value="${v}">${v}${g?` – ${v/4} lamelle`:''}</option>`).join('')}
-function fill(){optsW();for(const k of SIMPLE){const el=document.getElementById(k);if(el)el.value=S[k]}drawLays();drawPls();fillT();nmFill('bl');nmFill('sc');vis()}
+function fill(){optsW();for(const k of SIMPLE){const el=document.getElementById(k);if(el)el.value=S[k]}drawLays();drawPls();fillT();nmFill('bl');nmFill('sc');nmFill('cn');vis()}
 function read(){
  for(const k of SIMPLE){const el=document.getElementById(k);if(!el)continue;
   if(typeof D[k]==='number'){const v=parseFloat(String(el.value).replace(',','.'));S[k]=isFinite(v)&&(v>0||(['q','q2','trc','cL','cR','dr','car','rse','s2'].includes(k)&&v===0))?v:D[k]}else S[k]=el.value}
@@ -3125,7 +3267,7 @@ $('#ck').addEventListener('change',e=>{const k=e.target.dataset.skip;if(!k)retur
 let metaT;$('#meta').addEventListener('input',e=>{const t=e.target;if(!t.id)return;S[t.id]=t.value.slice(0,120);save();clearTimeout(metaT);metaT=setTimeout(()=>{render()},400)});
 $('#f').addEventListener('input',e=>{
  const t=e.target,ds=t.dataset;
- if(t.id&&/^(bl|sc)_/.test(t.id)){const m=t.id.slice(0,2);nmRead(m);if(t.tagName==='SELECT')nmFill(m);else nmVis(m);save();render();return}
+ if(t.id&&/^(bl|sc|cn)_/.test(t.id)){const m=t.id.slice(0,2);if(t.id==='cn_ps')return;nmRead(m);if(t.tagName==='SELECT'||t.id==='cn_ps')nmFill(m);else nmVis(m);save();render();return}
  if(t.id&&t.id.startsWith('t_')){readT();if(t.id==='t_tm'||t.id==='t_cm')fillT();visT();save();render();return}
  if(ds.pk){const p=S.pl[+ds.pj];if(!p)return;if(ds.pk==='t'){p.t=t.value==='Q'?'Q':'G';if(p.t==='Q')p.tz=false;drawPls()}else if(ds.pk==='tz')p.tz=t.checked;else{const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;p[ds.pk]=ds.pk==='P'?Math.max(0,v):v}save();render();return}
  if(ds.k){const l=S.lay[+ds.j];if(!l)return;
@@ -3137,6 +3279,7 @@ $('#f').addEventListener('input',e=>{
  if(t.id==='cat2')$('#q2').value=CAT2[t.value].q;
  read();if(t.id==='mat'){const z=SEZ[WT[S.mat].k];S.wb=snap(S.wb,z.b);S.wh=snap(S.wh,z.h);optsW();$('#wb').value=S.wb;$('#wh').value=S.wh}vis();save();render()});
 $('#f').addEventListener('submit',e=>e.preventDefault());
+$('#f').addEventListener('change',e=>{if(e.target.id!=='cn_ps')return;nmRead('cn');nmFill('cn');save();render()});
 $('#lays').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.lay.splice(+b.dataset.del,1);drawLays();save();render()});
 $('#pls').addEventListener('click',e=>{const b=e.target.closest('[data-pdel]');if(!b)return;S.pl.splice(+b.dataset.pdel,1);drawPls();save();render()});
 $('#addp').addEventListener('click',()=>{if(S.pl.length>=8){msg('Massimo 8 carichi lineari.');return}const t=$('#pre2').value;S.pl.push({t,P:t==='G'?3:2,x:+(SP(S)[0]/2).toFixed(2)});drawPls();save();render()});
@@ -3144,7 +3287,7 @@ $('#add').addEventListener('click',()=>{if(S.lay.length>=14){msg('Massimo 14 str
  const iu=S.lay.findIndex(x=>x.o==='i');if(l.o==='i'||iu<0)S.lay.push(l);else S.lay.splice(iu,0,l);drawLays();save();render()});
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.t=b.dataset.t;one();$('#vL').value=S.vL;$('#vR').value=S.vR;vis();save();render()}));
 $('#stat').addEventListener('click',e=>{const nb=e.target.closest('[data-nk]');if(nb){const M=NMS[S.t],k=nb.dataset.nk;M.set({...M.get(),[k]:isNaN(+nb.dataset.nv)?nb.dataset.nv:+nb.dataset.nv});nmFill(S.t);save();render();return}const tb=e.target.closest('[data-tk]');if(tb){S.T[tb.dataset.tk]=+tb.dataset.tv;S.T=saneT(S.T);fillT();save();render();return}const b=e.target.closest('#use');if(!b)return;S[b.dataset.k]=+b.dataset.v;one();fill();save();render()});
-$('#rst').addEventListener('click',()=>{if(isNM(S.t)){NMS[S.t].set({});nmFill(S.t);save();render();return}if(S.t==='tt'){S.T=saneT({});fillT();save();render();return}const t=S.t,T0=S.T,K0=S.K,C0=S.C;S={...D,t,lay:D.lay.map(o=>({...o})),pl:[],T:T0,K:K0,C:C0};fill();save();render()});
+$('#rst').addEventListener('click',()=>{if(isNM(S.t)){NMS[S.t].set({});nmFill(S.t);save();render();return}if(S.t==='tt'){S.T=saneT({});fillT();save();render();return}const t=S.t,T0=S.T,K0=S.K,C0=S.C,N0=S.N;S={...D,t,lay:D.lay.map(o=>({...o})),pl:[],T:T0,K:K0,C:C0,N:N0};fill();save();render()});
 $('#cp').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('#rep').textContent);e.target.textContent='Copiata'}catch(x){e.target.textContent='Copia non disponibile: seleziona il testo'}setTimeout(()=>e.target.textContent='Copia come testo',2000)});
 $('#nmferri').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('ovs'))return;e.stopPropagation();const M=NMS[S.t];M.set({...M.get(),[t.dataset.k]:t.value});save();render()});
 $('#wd2bl').addEventListener('click',()=>{S.K=saneK({...S.K,st:'w',_st:'w',sc:'m',cn:'s',wm:S.mat,wb:S.wb,wh:S.wh,ib:Math.max(.3,S.wi/100),gd:.4});S.t='bl';fill();save();render();window.scrollTo(0,0)});
