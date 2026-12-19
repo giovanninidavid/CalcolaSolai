@@ -495,7 +495,7 @@ function nmSane(F,o,pre){o=o&&typeof o==='object'?o:{};const r={};
  for(const x of F){if(!x.k)continue;let v=o[x.k];if(x.hid){r[x.k]=typeof v==='string'&&/^[\d.x/]{0,9}$/.test(v)?v:'';continue}if(x.txt){r[x.k]=typeof v==='string'?v.slice(0,80):'';continue}
   if(x.o){const O=x.o==='EXP'?EXP:x.o==='WT'?WT:x.o==='SWD'?SWD:x.o;r[x.k]=v!==undefined&&String(v) in O?(typeof x.d==='number'?+v:String(v)):x.d}
   else{v=parseFloat(String(v).replace(',','.'));r[x.k]=isFinite(v)?Math.min(x.max,Math.max(x.min,v)):x.d}}
- if(o._st)r._st=o._st;return r}
+ if(o._st)r._st=o._st;if(o._sd)r._sd=o._sd;return r}
 function saneK(o){const K=nmSane(FK,o);if(K._st&&K._st!==K.st)Object.assign(K,FKD[K.st],{oT:'',oB:'',oE:''});K._st=K.st;if(K.st==='w'&&K.cn==='g')K.cn='s';return K}
 function nmBuild(t,F){let h='',open=0;const O=x=>x.o==='EXP'?Object.fromEntries(Object.keys(EXP).map(k=>[k,EXP[k].n])):x.o==='WT'?Object.fromEntries(Object.keys(WT).map(k=>[k,WT[k].n])):x.o==='SWD'?SWD:x.o;
  F.forEach((x,j)=>{if(x.g){if(open)h+='</fieldset>';h+=`<fieldset data-t="${t}" data-nj="${j}"><legend>${x.g}</legend>`;open=1;return}
@@ -889,7 +889,7 @@ function nmDxf(r){const G=r.G||NMS[r.t].scn(r),o=[],P=(...x)=>{for(let j=0;j<x.l
  return[...H,...o.map(String),'0','ENDSEC','0','EOF'].join('\r\n')+'\r\n'}
 const nmName=()=>S.t==='cn'?`collegamento-${S.N.tp}-N${S.N.N}-V${S.N.V}`:S.t==='bl'?`balcone-${{c:'ca',a:'acciaio',w:'legno'}[S.K.st]}-${S.K.sc==='p'?'pilastri':'sbalzo'}-${S.K.L}x${S.K.B}`:`scala-${{r:'rampa-ca',g:'gradini-ca',w:'gradini-legno'}[S.C.tp]}-${S.C.na}-alzate`;
 /* ---- connessioni e saldature ---- */
-const CNT={ll:'Legno–legno, un piano di taglio',lll:'Legno–legno–legno, due piani di taglio',la:'Legno–acciaio, piastra esterna',lal:'Legno–acciaio–legno, piastra interna a scomparsa',vx:'Viti a trazione nel legno (estrazione)',aa:'Acciaio–acciaio bullonata',sw:'Saldatura a cordoni d\'angolo'};
+const CNT={ll:'Legno–legno, un piano di taglio',lll:'Legno–legno–legno, due piani di taglio',la:'Legno–acciaio, piastra esterna',lal:'Legno–acciaio–legno, piastra interna a scomparsa',vx:'Legno–legno con viti a trazione, inclinate o incrociate',aa:'Acciaio–acciaio bullonata',sw:'Saldatura a cordoni d\'angolo'};
 const CNW=o=>!/^(aa|sw)$/.test(o.tp),CNG=o=>o.tp!=='sw',BAS={12:84.3,14:115,16:157,18:192,20:245,22:303,24:353,27:459,30:561},BCL={'4.6':[240,400],'5.6':[300,500],'8.8':[640,800],'10.9':[900,1000]},FUA={S235:[235,360,.8],S275:[275,430,.85],S355:[355,510,.9]};
 const KMD={p:['permanente',.6,.5],l:['lunga',.7,.55],m:['media',.8,.65],s:['breve',.9,.7],i:['istantanea',1.1,.9]};
 const FN=[
@@ -913,7 +913,9 @@ const FN=[
  {k:'fa',d:'b',l:'Connettore',o:{v:'Viti da legno',b:'Bulloni',s:'Spinotti',c:'Chiodi'},c:o=>CNW(o)&&o.tp!=='vx'},
  {k:'d',d:12,l:'Diametro (mm)',min:3,max:30,st:.5,c:CNW},
  {k:'lv',d:160,l:'Lunghezza della vite o del chiodo (mm)',min:30,max:600,st:5,c:o=>CNW(o)&&(o.tp==='vx'||/^[vc]$/.test(o.fa))},
- {k:'va',d:90,l:'Angolo tra vite e fibre (°)',min:30,max:90,st:5,c:o=>o.tp==='vx'},
+ {k:'vd',d:'t',l:'Disposizione delle viti',o:{t:'A trazione: N lungo l\'asse delle viti',i:'Inclinate: lo scorrimento N le mette in trazione',x:'Incrociate a X: una tesa e una compressa'},c:o=>o.tp==='vx',w:1},
+ {k:'va',d:90,l:'Angolo α della vite rispetto alle fibre e al piano di taglio (°)',min:30,max:90,st:1,c:o=>o.tp==='vx'},
+ {k:'vf',d:'t',l:'Filetto',o:{t:'Totale',p:'Parziale (testa nell\'elemento 1)'},c:o=>o.tp==='vx'},
  {k:'bd',d:16,l:'Bulloni (mm)',o:Object.fromEntries(Object.keys(BAS).map(k=>[k,'M'+k])),c:o=>o.tp==='aa'},
  {k:'bc',d:'8.8',l:'Classe dei bulloni',o:oo(Object.keys(BCL)),c:o=>o.tp==='aa'||(CNW(o)&&o.fa==='b'&&o.tp!=='vx')},
  {k:'ns',d:1,l:'Piani di taglio',o:oo([1,2]),c:o=>o.tp==='aa'},
@@ -938,7 +940,7 @@ function cnImp(k){try{if(k==='bl'){const r=blCalc(S.K);return{N:0,V:r.V,M:r.pil?
  const r=ttCalc(S.T);return{N:0,M:0,V:k==='t1'?r.rB.e.RA:k==='t2'?Math.max(...r.ER.map(e=>e.RB)):r.CO.qmax*r.Lc/2}}catch(e){return null}}
 function saneN(o){o=o&&typeof o==='object'?{...o}:{};if(o.im){const v=cnImp(o.im);if(v)Object.assign(o,{N:+v.N.toFixed(2),V:+v.V.toFixed(2),M:+v.M.toFixed(2)});o.im=''}
  if(o.ps){const re=/([NVTM])[a-z]*\s*[=:]?\s*(-?\d+(?:[.,]\d+)?)/gi;let m,hit=0;while((m=re.exec(o.ps))){const k=m[1].toUpperCase()==='T'?'V':m[1].toUpperCase();o[k]=parseFloat(m[2].replace(',','.'));hit=1}if(hit)o.ps=''}
- const n=nmSane(FN,o);n.nf=Math.round(n.nf);n.nr=Math.round(n.nr);if(n._st&&n._st!==n.tp){if(n.tp==='vx')Object.assign(n,{d:10,lv:200,nf:4,a1:70,a2:50,a3:100,a4:40});else if(n._st==='vx')Object.assign(n,{d:12,nf:3,a1:90,a2:60,a3:100,a4:50})}if(n._st!==n.tp&&/^(lll|lal)$/.test(n.tp)&&/^[vc]$/.test(n.fa))n.lv=Math.max(n.lv,Math.min(600,Math.ceil((2*n.t1+(n.tp==='lal'?n.tpl:n.t2))/10)*10));n._st=n.tp;if(n.tp==='vx')n.fa='v';if(n.fa==='s'&&n.tp==='la')n.fa='b';return n}
+ const n=nmSane(FN,o);n.nf=Math.round(n.nf);n.nr=Math.round(n.nr);if(n._st&&n._st!==n.tp){if(n.tp==='vx')Object.assign(n,{d:10,lv:200,nf:4,a1:70,a2:50,a3:100,a4:40});else if(n._st==='vx')Object.assign(n,{d:12,nf:3,a1:90,a2:60,a3:100,a4:50})}if(n._st!==n.tp&&/^(lll|lal)$/.test(n.tp)&&/^[vc]$/.test(n.fa))n.lv=Math.max(n.lv,Math.min(600,Math.ceil((2*n.t1+(n.tp==='lal'?n.tpl:n.t2))/10)*10));n._st=n.tp;if(n.tp==='vx'){n.fa='v';if(n._sd&&n._sd!==n.vd){if(n.vd==='t')n.va=90;else{if(n.va>60)n.va=45;n.lv=Math.max(n.lv,Math.ceil((n.t1/Math.sin(n.va*Math.PI/180)+9*n.d)/10)*10)}}n._sd=n.vd;if(n.vd==='x'&&n.nf%2&&n.nr%2)n.nf=Math.min(12,n.nf+1)}if(n.fa==='s'&&n.tp==='la')n.fa='b';return n}
 // forza massima su un connettore di una griglia nf×nr con passi a1, a2: N lungo x, V lungo y, M attorno al baricentro
 function cnGrp(n,N,V,M){const P=[];for(let i=0;i<n.nf;i++)for(let j=0;j<n.nr;j++)P.push([(i-(n.nf-1)/2)*n.a1,(j-(n.nr-1)/2)*n.a2]);const Ip=P.reduce((a,p)=>a+p[0]*p[0]+p[1]*p[1],0),nt=P.length;let mx={F:0};
  for(const p of P){const fx=N/nt-(Ip?M*1e3*p[1]/Ip:0),fy=V/nt+(Ip?M*1e3*p[0]/Ip:0),F=Math.hypot(fx,fy);if(F>=mx.F)mx={F,fx,fy,p}}return{P,Ip,nt,...mx,al:Math.atan2(Math.abs(mx.fy),Math.abs(mx.fx))}}
@@ -952,12 +954,29 @@ function cnCalc(n){
   const faxk=.52*d**-.5*Math.max(1,n.lv-n.t1)**-.1*rk**.8,lef=Math.max(0,Math.min(n.lv-n.t1,n.t2)-d),rad=n.va*Math.PI/180;
   const sW=sec('Legno e connettori');
   sW.P(`Legno ${ML(n.wm,10)} con massa volumica caratteristica ρ_k = ${rk} kg/m³, classe di servizio ${n.cs}, carico di durata ${KMD[n.du][0]}: k_mod = ${f(km,2)}. Per le unioni γ_M = 1,5 (NTC 2018 Tab. 4.4.III).`);
-  if(vx){const nt=g.nt,nef=nt**.9,Fax=nef*faxk*d*lef/(1.2*Math.cos(rad)**2+Math.sin(rad)**2)*1,dh=1.8*d,Fh=nef*10.5*dh*dh*(rk/350)**.8,Ft=nt*.75*Math.PI*(.65*d)**2/4*1000*.8/1.25*gM/km,Rk=Math.min(Fax,Fh),Rd=Math.min(km*Rk/gM,nt*Math.PI*(.65*d)**2/4*1000*.9/1.25)/1e3;
+  if(vx&&n.vd!=='t'){const X=n.vd==='x',nt=g.nt,sa=Math.sin(rad),ca=Math.cos(rad),kd=Math.min(d/8,1),l1=n.t1/sa,l2=Math.max(0,Math.min(n.lv-l1,n.t2/sa)-d),den=1.2*ca*ca+sa*sa,fx=l=>.52*d**-.5*Math.max(l,1)**-.1*rk**.8,
+    R2=fx(l2)*d*l2*kd/den,R1t=fx(l1)*d*Math.max(0,l1-d)*kd/den,dh=1.8*d,Rh=10.5*dh*dh*(rk/350)**.8,R1=n.vf==='t'?Math.max(R1t,Rh):Rh,Rtd=Math.PI*(.65*d)**2/4*1000*.9/1.25,
+    Rt=Math.min(km*Math.min(R1,R2)/gM,Rtd)/1e3,Rc=Math.min(km*Math.min(n.vf==='t'?R1t:0,R2)/gM,Rtd)/1e3,mu=.25,np=X?Math.floor(nt/2):nt,nef=np**.9,
+    Rd=X?nef*(Rt+Rc)*ca:nef*Rt*(ca+(N>=0?mu*sa:0)),Na=Math.abs(N),
+    a1=fha(Math.PI/2),t1=n.t1,My_=My,Rv=Math.min(a1*t1*de,a1*Math.max(1,l2*sa)*de,1.05*a1*t1*de/3*(Math.sqrt(4+12*My_/(a1*de*t1*t1))-1),1.15*Math.sqrt(2*My_*a1*de))*km/gM/1e3,Va=Math.hypot(V,M?g.F*nt:0)/nt,u=Rd>0?(Na/Rd)**2+(Va/Rv)**2:9;
+   sW.P(X?`Viti Ø${f(d,1)}×${f(n.lv,0)} mm incrociate a X: ${np} coppie, in ogni coppia una vite è tesa e una compressa, entrambe inclinate di α = ${f(n.va,0)}° rispetto al piano di taglio (e alle fibre, che si assumono parallele al piano). Lo scorrimento N è ripreso dalle componenti assiali delle due viti, senza contare sull'attrito; il verso di N è indifferente.`:`Viti Ø${f(d,1)}×${f(n.lv,0)} mm inclinate di α = ${f(n.va,0)}° rispetto al piano di taglio (e alle fibre, che si assumono parallele al piano), disposte in modo che lo scorrimento N le metta in trazione. La forza è ripresa dalla componente assiale della vite e dall'attrito tra i legni, con μ = ${f(mu,2)}.`);
+   sW.P(`Lunghezze nel legno: l_1 = t_1/sin α = ${f(l1,0)} mm nell'elemento 1, l_{ef,2} = ${f(l2,0)} mm di filetto utile nell'elemento 2. La resistenza assiale di una vite è la minore tra estrazione dall'elemento 2, tenuta nell'elemento 1 (${n.vf==='t'?'estrazione del filetto o testa':'attraversamento della testa, d_h ≈ 1,8·d'}) e rottura a trazione della vite (EC5 §8.7.2).`);
+   sW.F([`F_{ax,α,Rk} = ~f{f_{ax,k}·d·l_{ef}·k_d}{1,2·cos^2α + sin^2α}      elemento 2: *${f(R2/1e3,2)} kN*      elemento 1: *${f(R1/1e3,2)} kN*      k_d = ${f(kd,2)}`,`F_{ax,Rd} = min(k_{mod}·~f{F_{ax,Rk}}{γ_M}; F_{t,Rd}) = *${f(Rt,2)} kN* per vite tesa${X?`, *${f(Rc,2)} kN* per vite compressa`:''}      n_{ef} = n^{0,9} = ${f(nef,2)}`,X?`F_{Rd} = n_{ef}·(F_{ax,t,Rd} + F_{ax,c,Rd})·cos α = *${f(Rd,1)} kN*`:`F_{Rd} = n_{ef}·F_{ax,Rd}·(cos α + μ·sin α) = *${f(Rd,1)} kN*`]);
+   ck(X?'Viti incrociate':'Viti inclinate',`NEd = ${f(Na,1)} kN ≤ FRd = ${f(Rd,1)} kN (${nt} viti Ø${f(d,1)}×${f(n.lv,0)} a ${f(n.va,0)}°${X?`, ${np} coppie`:''}; Fax,Rd = ${f(Rt,2)} kN per vite, governa ${Rt*1e3>=Rtd-1?'la rottura della vite':R2<=R1?'l\'estrazione dall\'elemento 2':'la tenuta nell\'elemento 1'})`,Rd>0?Na/Rd:9);
+   if(!X&&N<0)warn.push('N è negativo: con questa inclinazione le viti risultano compresse. Inverti l\'inclinazione oppure usa le viti incrociate; qui si è trascurato l\'attrito.');
+   if(X&&nt%2)warn.push('Il numero di viti è dispari: una vite resta senza la sua coppia e non è contata.');
+   if(X&&n.vf!=='t')warn.push('Con il filetto parziale la vite compressa non ha tenuta nell\'elemento 1: per le viti incrociate servono viti a tutto filetto.');
+   if(Va>0)ck('Taglio trasversale e interazione',`Fv,Ed = ${f(Va,2)} kN ≤ Fv,Rd = ${f(Rv,2)} kN per vite; (NEd/FRd)² + (Fv,Ed/Fv,Rd)² = ${f(u,2)} ≤ 1`,Math.max(u,Va/Rv));
+   const out=n.lv*sa-(n.t1+n.t2);
+   ck('Geometria delle viti',`α = ${f(n.va,0)}° ≥ 30°; filetto utile nell'elemento 2 ${f(l2,0)} mm ≥ 6·d = ${f(6*d,0)} mm; ${out>0?`la vite esce di ${f(out,0)} mm dall'elemento 2; `:''}interassi a₁ ${f(n.a1,0)} ≥ 7·d = ${f(7*d,0)} mm, a₂ ${f(n.a2,0)} ≥ 5·d = ${f(5*d,0)} mm; bordo ${f(n.a4,0)} ≥ 4·d = ${f(4*d,0)} mm; estremità ${f(n.a3,0)} ≥ 10·d = ${f(10*d,0)} mm (EC5 Tab. 8.6)`,Math.max(6*d/Math.max(l2,1),out>0?1.01+out/100:0,7*d/n.a1,n.nr>1?5*d/n.a2:0,4*d/n.a4,10*d/n.a3));
+   warn.push('Per le viti inclinate valgono i valori della norma generale (EC5 §8.7.2): con la scheda ETA del produttore le resistenze sono di solito più alte.'+(X?' L\'instabilità della vite compressa non è verificata.':''));
+   arm.push(`<b>${nt} viti Ø${f(d,1)}×${f(n.lv,0)} mm</b> ${X?'incrociate a X':'inclinate'} a ${f(n.va,0)}°, filetto ${n.vf==='t'?'totale':'parziale'}: resistenza allo scorrimento ${f(Rd,1)} kN.`);r.Rd=Rd;r.u=Rd>0?Na/Rd:9}
+  else if(vx){const nt=g.nt,nef=nt**.9,kd=Math.min(d/8,1),Fax=nef*faxk*d*lef*kd/(1.2*Math.cos(rad)**2+Math.sin(rad)**2),dh=1.8*d,Fh0=nef*10.5*dh*dh*(rk/350)**.8,Fh=n.vf==='t'?Math.max(Fh0,nef*faxk*d*Math.max(0,n.t1-d)*kd/(1.2*Math.cos(rad)**2+Math.sin(rad)**2)):Fh0,Ft=nt*.75*Math.PI*(.65*d)**2/4*1000*.8/1.25*gM/km,Rk=Math.min(Fax,Fh),Rd=Math.min(km*Rk/gM,nt*Math.PI*(.65*d)**2/4*1000*.9/1.25)/1e3;
    const a1=fha(Math.PI/2),t1=n.t1,t2=Math.max(1,n.lv-n.t1),be=1,Rv=Math.min(a1*t1*de,a1*t2*de,1.05*a1*t1*de/3*(Math.sqrt(4+12*My/(a1*de*t1*t1))-1),1.15*Math.sqrt(2*My*a1*de))*km/gM/1e3;
    const Na=Math.max(0,N)/nt,Va=Math.hypot(V,M?g.F*nt:0)/nt,u=(Na/(Rd/nt))**2+(Va/Rv)**2;
    sW.P(`Viti Ø${f(d,1)}×${f(n.lv,0)} mm a filetto parziale o totale, inclinate di ${f(n.va,0)}° rispetto alle fibre, con ${f(lef,0)} mm di filetto utile nell'elemento 2. La resistenza a trazione è la minore tra estrazione del filetto, attraversamento della testa (d_h ≈ 1,8·d, f_head = 10,5 MPa) e rottura della vite (EC5 §8.7.2).`);
    sW.F([`f_{ax,k} = 0,52·d^{−0,5}·l_{ef}^{−0,1}·ρ_k^{0,8} = *${f(faxk,2)} MPa*      n_{ef} = n^{0,9} = ${f(nef,2)}`,`F_{ax,Rk} = ~f{n_{ef}·f_{ax,k}·d·l_{ef}}{1,2·cos^2α + sin^2α} = *${f(Fax/1e3,1)} kN*      F_{head,Rk} = n_{ef}·f_{head}·d_h^2·(~f{ρ_k}{350})^{0,8} = *${f(Fh/1e3,1)} kN*`,`F_{ax,Rd} = k_{mod}·~f{min(F_{ax,Rk}; F_{head,Rk})}{γ_M} = *${f(Rd,1)} kN*      F_{v,Rd} = *${f(Rv,2)} kN* per vite`]);
-   ck('Trazione delle viti (estrazione)',`NEd = ${f(Math.max(0,N),1)} kN ≤ Fax,Rd = ${f(Rd,1)} kN (${nt} viti Ø${f(d,1)}×${f(n.lv,0)}, lef = ${f(lef,0)} mm; governa ${Fax<=Fh?'l\'estrazione del filetto':'l\'attraversamento della testa'})`,Math.max(0,N)/Rd);
+   ck('Trazione delle viti (estrazione)',`NEd = ${f(Math.max(0,N),1)} kN ≤ Fax,Rd = ${f(Rd,1)} kN (${nt} viti Ø${f(d,1)}×${f(n.lv,0)}, lef = ${f(lef,0)} mm; governa ${Fax<=Fh?'l\'estrazione del filetto':n.vf==='t'?'l\'elemento 1':'l\'attraversamento della testa'})`,Math.max(0,N)/Rd);
    if(N<0)warn.push('N è di compressione: le viti a trazione non lavorano; la compressione passa per contatto tra i legni.');
    if(Va>0)ck('Taglio e interazione',`Fv,Ed = ${f(Va,2)} kN ≤ Fv,Rd = ${f(Rv,2)} kN per vite; (Fax,Ed/Fax,Rd)² + (Fv,Ed/Fv,Rd)² = ${f(u,2)} ≤ 1 (EC5 §8.3.3)`,Math.max(u,Va/Rv));
    ck('Geometria delle viti',`filetto utile ${f(lef,0)} mm ≥ 6·d = ${f(6*d,0)} mm; interassi a₁ ${f(n.a1,0)} ≥ 7·d = ${f(7*d,0)} mm, a₂ ${f(n.a2,0)} ≥ 5·d = ${f(5*d,0)} mm; bordo ${f(n.a4,0)} ≥ 4·d = ${f(4*d,0)} mm; estremità ${f(n.a3,0)} ≥ 10·d = ${f(10*d,0)} mm`,Math.max(6*d/Math.max(lef,1),7*d/n.a1,n.nr>1?5*d/n.a2:0,4*d/n.a4,10*d/n.a3));
@@ -1021,10 +1040,11 @@ function cnScenes(r){const n=r.n,tp=n.tp,S1=scene(),S2=scene();
  const lay=tp==='ll'||tp==='vx'?[[n.t1,'wd'],[n.t2,'wd']]:tp==='lll'?[[n.t1,'wd'],[n.t2,'wd'],[n.t1,'wd']]:tp==='la'?[[n.tpl,'ac'],[n.t1,'wd']]:tp==='lal'?[[n.t1,'wd'],[n.tpl,'ac'],[n.t1,'wd']]:n.ns===2?[[n.tpl,'ac'],[n.tp2,'ac'],[n.tpl,'ac']]:[[n.tpl,'ac'],[n.tp2,'ac']];
  let y=0;const tot=lay.reduce((a,l)=>a+l[0],0)/10,ex=Lx*.5,ah=Math.max(tot*.06,.8),Nn=Math.abs(n.N),sg=n.N<0?-1:1,
   arw=(x,yy,dir,lab,dy=-9)=>{const x2=x+dir*ex*1.2;S1.ln(x,yy,x2,yy,'pa').pl(sg>0?[[x2+dir*ah*1.6,yy],[x2,yy+ah*.6],[x2,yy-ah*.6]]:[[x,yy],[x+dir*ah*1.6,yy+ah*.6],[x+dir*ah*1.6,yy-ah*.6]],'ar').tx(x2+dir*ah*1.6,yy,lab,dir>0?'end':'start','b',dy)};
- lay.forEach(([t,c],j)=>{t/=10;const od=j%2;S1.rc(od?0:-ex,-y-t,Lx+ex,t,c);if(Nn)arw(od?Lx+ex:-ex,-y-t/2,od?1:-1,dbl&&!od?`N/2 ${f(Nn/2,1)} kN`:`N ${f(Nn,1)} kN`,j>1?20:-9);y+=t});
+ lay.forEach(([t,c],j)=>{t/=10;const od=j%2;S1.rc(od?0:-ex,-y-t,Lx+ex,t,c);if(Nn&&!(tp==='vx'&&n.vd==='t'))arw(od?Lx+ex:-ex,-y-t/2,od?1:-1,dbl&&!od?`N/2 ${f(Nn/2,1)} kN`:`N ${f(Nn,1)} kN`,j>1?20:-9);y+=t});
  const part=tp==='vx'||(w&&/^[vc]$/.test(n.fa)),ln=part?Math.min(n.lv/10,tot):tot;
- for(let j=0;j<n.nf;j++){const x=(n.a3+j*n.a1)/10;S1.ln(x,.6,x,-ln-(part?0:.6),'stl');S1.ln(x-d*.8,.6,x+d*.8,.6,'stl');if(!part&&n.fa!=='s'||tp==='aa')S1.ln(x-d*.8,-tot-.6,x+d*.8,-tot-.6,'stl')}
- S1.tx(Lx/2,-tot-Math.max(tot*.45,2.5),`spessori ${lay.map(l=>f(l[0],0)).join(' + ')} mm${part?` · L = ${f(n.lv,0)} mm${n.lv/10<tot?' (non passante)':''}`:''}`,'middle','mu',8);
+ const inc=tp==='vx'&&n.vd!=='t',ra=n.va*Math.PI/180,ct=Math.cos(ra)/Math.sin(ra),t1c=n.t1/10,dep=Math.min(n.lv/10*Math.sin(ra),tot);
+ for(let j=0;j<n.nf;j++){const x=(n.a3+j*n.a1)/10;if(inc){const sg2=n.vd==='x'&&n.nr<2&&j%2?-1:1;S1.ln(x-sg2*t1c*ct,0,x+sg2*(dep-t1c)*ct,-dep,'stl');if(n.vd==='x'&&n.nr>1)S1.ln(x+sg2*t1c*ct,0,x-sg2*(dep-t1c)*ct,-dep,'stl');continue}S1.ln(x,.6,x,-ln-(part?0:.6),'stl');S1.ln(x-d*.8,.6,x+d*.8,.6,'stl');if(!part&&n.fa!=='s'||tp==='aa')S1.ln(x-d*.8,-tot-.6,x+d*.8,-tot-.6,'stl')}
+ S1.tx(Lx/2,-tot-Math.max(tot*.45,2.5),`spessori ${lay.map(l=>f(l[0],0)).join(' + ')} mm${part?` · L = ${f(n.lv,0)} mm${n.lv/10<tot?' (non passante)':''}`:''}${tp==='vx'?n.vd==='t'?` · N ${f(n.N,1)} kN lungo le viti`:` · α = ${f(n.va,0)}°`:''}`,'middle','mu',8);
  // vista del gruppo
  S2.rc(0,0,Lx,Ly,w&&tp!=='la'?'wd':'ac');for(const p of g.P)S2.ci(Lx/2+p[0]/10,Ly/2+p[1]/10,d/2,'st');
  S2.dh(0,n.a3/10,-Ly*.12-3,`${f(n.a3,0)}`);if(n.nf>1)S2.dh(n.a3/10,(n.a3+n.a1)/10,-Ly*.12-3,`${f(n.a1,0)}`);S2.dv(Lx*1.2+3,0,n.a4/10,`${f(n.a4,0)}`);if(n.nr>1)S2.dv(Lx*1.2+3,n.a4/10,(n.a4+n.a2)/10,`${f(n.a2,0)}`);
