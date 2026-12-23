@@ -874,7 +874,7 @@ function nmDxf(r,mk){const G=r.G||NMS[r.t].scn(r),o=[],P=(...x)=>{for(let j=0;j<
  const LY={cc:'CLS',br:'MURI',wd:'LEGNO',ac:'ACCIAIO',vf:'IMPALCATO',mf:'DIAGRAMMI',stl:'ARMATURE',re:'ARMATURE',st:'PILASTRI',bm:'STRUTTURA',dm:'QUOTE',pa:'CARICHI',ar:'CARICHI',ln:'LINEE'};
  const ln=(x1,y1,x2,y2,l)=>P(0,'LINE',8,l,10,n(x1),20,n(y1),30,0,11,n(x2),21,n(y2),31,0),tx=(x,y,h,s,l='TESTI',a='start')=>{const t=asc(s);if(mk&&a!=='start'){P(0,'TEXT',8,l,10,n(x),20,n(y),30,0,40,n(h),1,t,72,a==='middle'?1:2,11,n(x),21,n(y),31,0);return}P(0,'TEXT',8,l,10,n(x-(a==='middle'?t.length*h*.42:a==='end'?t.length*h*.84:0)),20,n(y),30,0,40,n(h),1,t)};
  let oy=0;const th=50;
- [G.sec,G.ele,G.pia].forEach((g,gi)=>{if(!g)return;const[x0,y0,x1,y1]=g.b,X=x=>(x-x0)*10,Y=y=>oy+(y-y1)*10;
+ [G.sec,G.ele,G.pia].forEach((g,gi)=>{if(!g||(mk&&gi===1&&/^(bl|sc)$/.test(r.t)))return;const[x0,y0,x1,y1]=g.b,X=x=>(x-x0)*10,Y=y=>oy+(y-y1)*10;
   if(mk)P(0,'POINT',8,'_B',10,0,20,n(oy+th*6),30,0);
   tx(0,oy+th*3,th*1.4,G.h[gi].toUpperCase()+(gi?'':' - '+r.title+' - quote in mm'));
   for(const e of g.E){const l=LY[e.c]||'LINEE';
@@ -883,7 +883,11 @@ function nmDxf(r,mk){const G=r.G||NMS[r.t].scn(r),o=[],P=(...x)=>{for(let j=0;j<
    else if(e.k==='t')tx(X(e.x),Y(e.y),th,e.s,'TESTI',e.a);
    else if(e.k==='dh'){ln(X(e.x1),Y(e.y),X(e.x2),Y(e.y),'QUOTE');ln(X(e.x1),Y(e.y)-30,X(e.x1),Y(e.y)+30,'QUOTE');ln(X(e.x2),Y(e.y)-30,X(e.x2),Y(e.y)+30,'QUOTE');tx((X(e.x1)+X(e.x2))/2,Y(e.y)+25,th,e.s,'QUOTE','middle')}
    else{ln(X(e.x),Y(e.y1),X(e.x),Y(e.y2),'QUOTE');ln(X(e.x)-30,Y(e.y1),X(e.x)+30,Y(e.y1),'QUOTE');ln(X(e.x)-30,Y(e.y2),X(e.x)+30,Y(e.y2),'QUOTE');tx(X(e.x)+40,(Y(e.y1)+Y(e.y2))/2,th,e.s,'QUOTE')}}
-  oy-=(y1-y0)*10+th*10});
+  oy-=(y1-y0)*10+th*10;
+  if(mk&&gi===0&&r.F&&r.F.length){oy+=th*5;tx(0,oy,th*1.2,'ESTRATTI DEI FERRI - lunghezze in cm');oy-=th;r.F.forEach((x,j)=>{const L=x.L*1000,pg=/piegat/.test(x.sh),sg=/sagomat/.test(x.sh);oy-=th*(pg||sg?6:3.6);
+    if(sg){const e=Math.min(300,L*.12);ln(0,oy+150,e,oy+150,'ARMATURE');ln(e,oy+150,e+150,oy,'ARMATURE');ln(e+150,oy,L-2*e-150,oy,'ARMATURE');ln(L-2*e-150,oy,L-2*e,oy+150,'ARMATURE');ln(L-2*e,oy+150,L-e,oy+150,'ARMATURE')}
+    else{ln(0,oy,pg?L-150:L,oy,'ARMATURE');if(pg)ln(L-150,oy,L-150,oy-150,'ARMATURE')}
+    tx(0,oy+th*(sg?4:.8),th,`pos. ${j+1} - ${x.n} Ø${x.d} L = ${f(x.L*100,0)} - ${x.el}, ${x.sh}`)});oy-=th*10}});
  if(mk)P(0,'POINT',8,'_B',10,0,20,n(oy+th*3),30,0);tx(0,oy,th*1.4,'VERIFICHE');r.C.forEach(c=>{oy-=th*2;tx(0,oy,th,`${c.ok?'[OK]':'[NO]'} ${c.t}: ${c.v}`)});if(r.F&&r.F.length){oy-=th*3;tx(0,oy,th*1.4,'DISTINTA DEI FERRI');r.F.forEach((x,j)=>{oy-=th*2;tx(0,oy,th,`${j+1}. ${x.el}: Ø${x.d}, n. ${x.n}, L ${f(x.L)} m, ${x.sh} - ${f(x.kg,1)} kg`)})}oy-=th*3;tx(0,oy,th*1.4,'ARMATURE E PARTICOLARI');(r.armT||[]).forEach(a=>{oy-=th*2;tx(0,oy,th,a)});
  const lay=[['CLS',8],['MURI',30],['LEGNO',42],['ACCIAIO',5],['IMPALCATO',9],['DIAGRAMMI',4],['ARMATURE',1],['PILASTRI',6],['STRUTTURA',7],['QUOTE',3],['CARICHI',4],['LINEE',7],['TESTI',7]];
  const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(lay.length)];
@@ -2888,7 +2892,7 @@ async function give(name,data,type){
 const fname=ext=>isNM(S.t)?((S.prj.trim()?S.prj.trim().slice(0,40)+'-':'')+nmName()).replace(/[^\w+.-]/g,'_')+'.'+ext:S.t==='tt'?((S.prj.trim()?S.prj.trim().slice(0,40)+'-':'')+`tetto-due-falde-${S.T.lw}x${S.T.lb}-travetti-${S.T.tb}x${S.T.th}-colmo-${S.T.cb}x${S.T.ch}`).replace(/[^\w+.-]/g,'_')+'.'+ext:(S.prj.trim()?S.prj.trim().slice(0,40)+'-':'').concat(S.t==='lc'?`solaio-laterocemento-${S.hl}+${S.s}`:`solaio-legno${S.wt==='c'?'-collaborante':''}-${S.wb}x${S.wh}${S.wt==='c'?'+'+S.sc:''}`).concat(`-${S.n}c-L${SP(S).join('-')}`).replace(/[^\w+.-]/g,'_')+'.'+ext;
 
 /* ---------- DXF ---------- */
-function dxf(r,kp=1){
+function dxf(r,kp=1,tav=0){
  const md=r.md,o=[],P=(...a)=>{for(let j=0;j<a.length;j+=2)o.push(a[j],a[j+1])},n=v=>(+v).toFixed(2);
  const asc=s=>String(s).replace(/Ø/g,'%%c').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[–—]/g,'-').replace(/×/g,'x').replace(/·/g,'-').replace(/²/g,'2').replace(/³/g,'3').replace(/⁺/g,'+').replace(/⁻/g,'-').replace(/₁/g,'1').replace(/₂/g,'2').replace(/γ/g,'g').replace(/δ/g,'d').replace(/[àá]/g,'a').replace(/[èé]/g,'e').replace(/ì/g,'i').replace(/ò/g,'o').replace(/ù/g,'u').replace(/[^\x20-\x7e]/g,'');
  const ln=(x1,y1,x2,y2,l)=>P(0,'LINE',8,l,10,n(x1),20,n(y1),30,0,11,n(x2),21,n(y2),31,0);
@@ -2956,6 +2960,7 @@ function dxf(r,kp=1){
  md.sg.forEach(s=>dh(mm(s.x0),mm(s.x0+s.L),Y0-450,`${f(s.L*1000,0)}`,te*.8));
  const pts=[];r.E.forEach((e,k)=>{const sg=md.sg[k];e.ts.forEach((t,j)=>pts.push({x:mm(sg.x0+t),mx:e.mx[j],mn:e.mn[j],vx:e.vx[j],vn:e.vn[j]}))});
  const poly=(k,y0,sc)=>{for(let j=1;j<pts.length;j++)if(pts[j].x>=pts[j-1].x)ln(pts[j-1].x,y0-pts[j-1][k]*sc,pts[j].x,y0-pts[j][k]*sc,'DIAGRAMMI')};
+ const o0=o.length;
  const mM=Math.max(...pts.map(q=>Math.max(Math.abs(q.mx),Math.abs(q.mn)))),mk=600/mM,neg=Math.max(0,...pts.map(q=>-q.mn)),pos=Math.max(0,...pts.map(q=>q.mx)),yM=Y0-900-te*2.4-neg*mk;
  tx(0,yM+neg*mk+te*1.2,te,`INVILUPPO MOMENTI SLU [kNm] per ${lc?'travetto':'trave'}`);ln(0,yM,Lt,yM,'DIAGRAMMI');poly('mx',yM,mk);poly('mn',yM,mk);
  pts.forEach((q,j)=>{if(j%3===0)ln(q.x,yM,q.x,yM-q.mx*mk,'DIAGRAMMI')});
@@ -2965,6 +2970,12 @@ function dxf(r,kp=1){
  tx(0,yV+vp*vk+te*1.2,te,'INVILUPPO TAGLI SLU [kN]');ln(0,yV,Lt,yV,'DIAGRAMMI');
  for(let j=1;j<pts.length;j++){ln(pts[j-1].x,yV+pts[j-1].vx*vk,pts[j].x,yV+pts[j].vx*vk,'DIAGRAMMI');ln(pts[j-1].x,yV+pts[j-1].vn*vk,pts[j].x,yV+pts[j].vn*vk,'DIAGRAMMI')}
  const qx=worst(pts,q=>q.vx),qn=worst(pts,q=>-q.vn);tx(qx.x,yV+qx.vx*vk+te*.4,te*.8,f(qx.vx),1);tx(qn.x,yV+qn.vn*vk-te*1.2,te*.8,f(qn.vn),1);
+ if(tav){o.length=o0; // nella tavola, al posto dei diagrammi, gli estratti dei ferri sotto il prospetto
+  if(lc&&S.lt!=='r'){const F=ferri(r),ps=el=>{const j=F?F.R.findIndex(x=>x.el===el):-1;return j<0?'':`pos. ${j+1} - `},hv=Math.max(100,Math.round((S.hl+S.s-2*S.c)*10)),ye=Y0-700-te*2.8;
+   tx(0,ye,te,`ESTRATTI DEI FERRI - barre per ${S.st==='p'?'metro di soletta':'travetto'}, lunghezze in cm`);
+   const y1=ye-te*3.2;r.sups.forEach((sp,j)=>{const x=mm(sp.x),a=sp.L?mm(sp.L.lt):150,b=sp.R?mm(sp.R.lt):150,hk=!sp.L||!sp.R,y=y1-(j%2)*te*2.4;ln(x-a,y,x+b,y,'ARMATURA');if(!sp.L)ln(x-a,y,x-a,y-hv,'ARMATURA');if(!sp.R)ln(x+b,y,x+b,y-hv,'ARMATURA');
+    tx(x+(b-a)/2,y+te*.5,te*.8,`${ps(`${EL_()}, superiori appoggio ${SL(sp.j)}`)}${bs(sp.bn)} L = ${f((a+b+(hk?hv:0))/10,0)}${hk?` (${f((a+b)/10,0)} + ${f(hv/10,0)} piega)`:''}`,1)});
+   const y2=y1-te*2.4-hv-te*2.6;r.spans.forEach((sp,i)=>{const x0=mm(sp.x0)-150,x1=mm(sp.x0+sp.L)+150,y=y2-(i%2)*te*2.4;ln(x0,y,x1,y,'ARMATURA');tx((x0+x1)/2,y+te*.5,te*.8,`${ps(`${EL_()}, inferiori campata ${i+1}`)}${bs(sp.bp)} L = ${f((x1-x0)/10,0)}`,1)})}}
  const yT=yV-vM*vk-600;{const pm=[['Progetto',S.prj],['Committente',S.cmt],['Luogo',S.luo]].filter(x=>x[1].trim()).map(([a,v])=>`${a}: ${v.trim()}`).join(' - ');if(pm)tx(0,yT-te*1.6,te,pm)}tx(0,yT,te,`Carico SLU ${f(r.qu)} kN/m2 - ${r.ok?'verifiche soddisfatte':'verifiche NON soddisfatte'} - predimensionamento NTC 2018`);
  // pianta delle carpenterie
  const PP=r.P;te*=kp;
@@ -3231,7 +3242,7 @@ function tvCart(T,r){const{W,H,M,N}=T,E=[],L=(x,y,x2,y2,w)=>E.push({t:'L',x,y,x2
  return E}
 const tvCol=c=>c===1?[200,30,30]:c===5?[30,60,200]:c===3?[20,130,60]:c===2?[150,120,0]:c===8||c===9?[110,120,130]:c===6?[150,40,150]:c===4?[0,130,150]:[20,25,30];
 const tvTxt=s=>s.replace(/%%c/g,'Ø').replace(/%%d/g,'°').replace(/%%p/g,'±');
-function tvMake(){const r=R0,dx0=isNM(r.t)?nmDxf(r):r.t==='tt'?ttDxf(r):dxf(r),dx=isNM(r.t)?nmDxf(r,1):r.t==='tt'?ttDxf(r):dxf(r,Math.max(1,2*(+S.sca||50)/60)),T=tvLay(dx,+S.sca||50);if(!T)return null;T.dx0=dx0;T.C=tvCart(T,{title:r.title||(r.t==='tt'?'Tetto in legno a due falde':r.t==='lc'?STN():'Solaio in legno')});T.dx=dx;return T}
+function tvMake(){const r=R0,dx0=isNM(r.t)?nmDxf(r):r.t==='tt'?ttDxf(r):dxf(r),dx=isNM(r.t)?nmDxf(r,1):r.t==='tt'?ttDxf(r):dxf(r,Math.max(1,2*(+S.sca||50)/60),1),T=tvLay(dx,+S.sca||50);if(!T)return null;T.dx0=dx0;T.C=tvCart(T,{title:r.title||(r.t==='tt'?'Tetto in legno a due falde':r.t==='lc'?STN():'Solaio in legno')});T.dx=dx;return T}
 async function tavPdf(){msg('Preparo la tavola…');let J;try{J=await loadPdf()}catch(e){msg('Non riesco a caricare il generatore PDF: controlla la connessione.');return}
  const T=tvMake();if(!T)return;const doc=new J({unit:'mm',format:[T.W,T.H],orientation:'landscape'});
  for(const e of[...T.E,...T.C]){const c=e.l==='CARTIGLIO'?[20,25,30]:tvCol(e.c);doc.setDrawColor(...c);doc.setTextColor(...c);
