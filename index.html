@@ -2999,14 +2999,14 @@ function dxf(r,kp=1,tav=0){
   PP.W.forEach(w=>{const a=g.P[w.e],b=g.P[(w.e+1)%4];tx(X((a[0]+b[0])/2+w.n[0]*(w.t+.4)),Yp((a[1]+b[1])/2+w.n[1]*(w.t+.4)),te,w.id,1)});
   let yl=Yp(Math.min(...yo))-te*2.5;PP.W.forEach(w=>{tx(0,yl,te*.7,`${w.id} - ${w.nm}, ${f(w.t*100,0)} cm: ${wDesc(w,PP)}`);yl-=te*1.1})}
  else if(PP){const yP=yT-1600-(kp>1?te*5:0)-mm(PP.B+PP.t2/2),X=x=>mm(x),Yp=y=>yP+mm(y),rr=(x1,y1,x2,y2,l)=>rc(X(Math.min(x1,x2)),Yp(Math.min(y1,y2)),mm(Math.abs(x2-x1)),mm(Math.abs(y2-y1)),l),pg=(pts,l)=>pts.forEach((q,j)=>{const z=pts[(j+1)%pts.length];ln(X(q[0]),Yp(q[1]),X(z[0]),Yp(z[1]),l)});
-  tx(0,Yp(PP.B+PP.t2/2)+te*3.2,te*1.2,`PIANTA DELLE CARPENTERIE - luci e larghezza tra gli assi dei muri - quote in m`);
+  tx(0,Yp(PP.B+PP.t2/2)+te*5.8,te*1.2,`PIANTA DELLE CARPENTERIE - luci e larghezza tra gli assi dei muri - quote in m`);
   const x0=md.Xs[0]-(md.cL||0),x1=md.Xs[PP.n]+(md.cR||0);
   rr(x0,PP.t1/2,x1,PP.B-PP.t2/2,lc?'LATERIZIO':'LEGNO');
   if(lc){PP.fas.forEach(([a,b])=>rr(a,PP.ya,b,PP.yb,'CLS'));PP.rom.forEach(x=>rr(x-S.rbw/200,PP.ya,x+S.rbw/200,PP.yb,'CLS'));if(S.lt!=='r'&&PP.rom.length){const Fr=ferri(r),jr=Fr?Fr.R.findIndex(q=>/^Rompitratta/.test(q.el)):-1;PP.rom.forEach(x=>{ln(X(x),Yp(0),X(x),Yp(PP.B),'ARMATURA');tx(X(x)+te*.5,Yp(PP.B*.3),te*.7,`${jr<0?'':`pos. ${jr+1} - `}rompitratta ${S.rbb.replace('x','%%c')} sup. + ${S.rbb.replace('x','%%c')} inf. L = ${f(S.B*100,0)}${+S.rbs?`, staffe %%c8/${S.rbs}`:''}`,0,'ARMATURA')})}PP.ys.forEach(y=>rr(x0,y-S.b0/200,x1,y+S.b0/200,'TRAVETTI'))}
   else PP.ys.forEach(y=>rr(x0,y-S.wb/200,x1,y+S.wb/200,'LEGNO'));
   PP.W.forEach(w=>{
-   if(w.dir==='y'){rr(w.x-w.t/2,-PP.t1/2,w.x+w.t/2,PP.B+PP.t2/2,'MURI');tx(X(w.x),Yp(PP.B/2)-te/2,te,w.id,1);ci(X(w.x),Yp(PP.B/2),te*1.1,'TESTI')}
-   else{rr(PP.Xs[0]-PP.tA/2,w.y-w.t/2,PP.Xs[PP.n]+PP.tB/2,w.y+w.t/2,'MURI');tx(X((PP.Xs[0]+PP.Xs[PP.n])/2),Yp(w.y)-te/2,te,w.id,1);ci(X((PP.Xs[0]+PP.Xs[PP.n])/2),Yp(w.y),te*1.1,'TESTI')}
+   if(w.dir==='y'){rr(w.x-w.t/2,-PP.t1/2,w.x+w.t/2,PP.B+PP.t2/2,'MURI');{const en=w.j===0||w.j===PP.n,lx=en?X(w.x+(w.j===0?-1:1)*w.t/2)+(w.j===0?-1:1)*te*1.6:X(w.x),ly=en?Yp(PP.B/2):Yp(PP.B+PP.t2/2)+te*1.5;tx(lx,ly-te/2,te,w.id,1);ci(lx,ly,te*1.1,'TESTI')}}
+   else{rr(PP.Xs[0]-PP.tA/2,w.y-w.t/2,PP.Xs[PP.n]+PP.tB/2,w.y+w.t/2,'MURI');{const up=w.y>PP.B/2,lx=X((PP.Xs[0]+PP.Xs[PP.n])/2),ly=Yp(w.y+(up?1:-1)*w.t/2)+(up?1:-1)*te*1.5;tx(lx,ly-te/2,te,w.id,1);ci(lx,ly,te*1.1,'TESTI')}}
    if(w.s==='e'){const L=w.dir==='y'?PP.B+PP.t1/2+PP.t2/2:PP.Xs[PP.n]-PP.Xs[0]+PP.tA/2+PP.tB/2,st=.25;for(let u=st;u<L;u+=st){if(w.dir==='y'){const y=-PP.t1/2+u;ln(X(w.x-w.t/2),Yp(y),X(w.x+w.t/2),Yp(Math.min(y+w.t,PP.B+PP.t2/2)),'MURI')}else{const x=PP.Xs[0]-PP.tA/2+u;ln(X(x),Yp(w.y-w.t/2),X(Math.min(x+w.t,PP.Xs[PP.n]+PP.tB/2)),Yp(w.y+w.t/2),'MURI')}}}
    if(w.cord){const b=w.cord.b,d=w.t-b;
     if(w.dir==='y'){const sx=w.j===0?1:-1,end=w.j===0||w.j===PP.n,xa=end?w.x-sx*(w.t/2-d):w.x-b/2,xb=end?w.x+sx*w.t/2:w.x+b/2;rr(xa,-PP.t1/2+PP.car,xb,PP.B+PP.t2/2-PP.car,'CORDOLI')}
@@ -3016,8 +3016,8 @@ function dxf(r,kp=1,tav=0){
    if(w.coda){const C=w.coda;w.inner.forEach(fi=>{const sg=w.dir==='y'?(fi>w.x?-1:1):(w.lat===1?-1:1);C.pos.forEach(u=>pg(w.dir==='y'?[[fi,u-C.bm/2],[fi+sg*C.p,u-C.bi/2],[fi+sg*C.p,u+C.bi/2],[fi,u+C.bm/2]]:[[u-C.bm/2,fi],[u-C.bi/2,fi+sg*C.p],[u+C.bi/2,fi+sg*C.p],[u+C.bm/2,fi]],'CODE_RONDINE'))})}
    if(w.tasca)PP.ys.forEach(y=>{if(w.tasca.pas)rr(w.x-w.t/2,y-w.tasca.b/2,w.x+w.t/2,y+w.tasca.b/2,'TASCHE');else{const sx=w.j===0?-1:1,fi=w.inner[0];rr(fi,y-w.tasca.b/2,fi+sx*w.tasca.d,y+w.tasca.b/2,'TASCHE')}});
    if(w.anc){const sy=w.lat===1?-1:1,fi=w.inner[0];w.anc.pos.forEach(u=>ln(X(u),Yp(fi-sy*.35),X(u),Yp(fi+sy*w.t*.7),'CODE_RONDINE'))}});
-  md.sg.forEach(s=>dh(X(s.x0),X(s.x0+s.L),Yp(PP.B+PP.t2/2)+te*.9,f(s.L),te*.8));dvv(X(Math.min(0,PP.Xs[0]-PP.tA/2))-te*6,Yp(0),Yp(PP.B),`B = ${f(PP.B)}`,te*.8);
-  let yl=Yp(-PP.t1/2)-te*2.5;PP.W.forEach(w=>{tx(0,yl,te*.7,`${w.id} - ${w.nm}, ${f(w.t*100,0)} cm: ${wDesc(w,PP)}`);yl-=te*1.1})}
+  md.sg.forEach(s=>dh(X(s.x0),X(s.x0+s.L),Yp(PP.B+PP.t2/2)+te*3.4,f(s.L),te*.8));dvv(X(Math.min(0,PP.Xs[0]-PP.tA/2))-te*9,Yp(0),Yp(PP.B),`B = ${f(PP.B)}`,te*.8);
+  let yl=Yp(-PP.t1/2)-te*4.4;PP.W.forEach(w=>{tx(0,yl,te*.7,`${w.id} - ${w.nm}, ${f(w.t*100,0)} cm: ${wDesc(w,PP)}`);yl-=te*1.1})}
 if(lc){const F=ferri(r);if(F){let y0=Infinity,x0=Infinity;for(let j=0;j<o.length;j+=2){const c=o[j];if(c===20||c===21)y0=Math.min(y0,+o[j+1]);if(c===10||c===11)x0=Math.min(x0,+o[j+1])}
   if(!isFinite(y0)){y0=0;x0=0}const T=45,pl=s=>String(s).replace(/\*/g,'').replace(/_\{([^}]*)\}/g,'$1').replace(/\^\{([^}]*)\}/g,'$1').replace(/~f\{([^}]*)\}\{([^}]*)\}/g,'$1/$2');
   const grid=(x,y,ws,hd,rows,tit,RH=110,fos)=>{tx(x,y+110*.6,T*1.4,tit,0,'TABELLE');const W=ws.reduce((a,b)=>a+b,0),all=[hd,...rows],Hh=all.length*RH;
