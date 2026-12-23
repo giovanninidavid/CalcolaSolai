@@ -270,6 +270,9 @@ footer .hw{display:block;max-width:1240px;font-size:14px;color:var(--mut)}
 <label class="stnp"><span id="b0l">Larghezza travetto b<sub>0</sub> (cm)</span><input id="b0" type="number" inputmode="decimal" step="1" min="6" max="30"></label>
 <label class="stnp"><span id="pwl_">Larghezza pignatta (cm)</span><input id="pw" type="number" inputmode="decimal" step="1" min="20" max="80" list="pwl"><datalist id="pwl"><option value="38"><option value="40"><option value="42"><option value="48"><option value="50"></datalist></label>
 <label class="stl">Lunghezza pignatta (cm)<input id="pgl" type="number" inputmode="decimal" step="1" min="15" max="50"></label>
+<label class="stl">Larghezza rompitratta (cm)<input id="rbw" type="number" inputmode="decimal" step="1" min="8" max="40"></label>
+<label class="stl">Ferri rompitratta, sopra e sotto<select id="rbb"><option value="1x10">1Ø10 + 1Ø10</option><option value="2x10">2Ø10 + 2Ø10</option><option value="2x12">2Ø12 + 2Ø12</option><option value="2x14">2Ø14 + 2Ø14</option><option value="2x16">2Ø16 + 2Ø16</option><option value="3x12">3Ø12 + 3Ø12</option></select></label>
+<label class="stl">Staffe rompitratta<select id="rbs"><option value="0">nessuna</option><option value="15">Ø8 passo 15</option><option value="20">Ø8 passo 20</option><option value="25">Ø8 passo 25</option></select></label>
 <p class="note w stnp" style="margin:0" id="iv"></p>
 <p class="note w" style="margin:0" id="stn"></p>
 <label><span id="clsl">Calcestruzzo</span><select id="cls"><option>C20/25</option><option>C25/30</option><option>C28/35</option><option>C32/40</option><option>C35/45</option><option>C40/50</option></select></label>
@@ -398,7 +401,7 @@ const LIB=[['Pavimento in gres/ceramica',1.5,20,'s'],['Pavimento in parquet',1.5
 const mkL=([n,s,g,o,p])=>({n,s,g,o,p:p||0});
 // verifiche che il progettista può escludere: criteri non prescrittivi e di comfort, mai quelle di resistenza
 const SKIP=['Spessore minimo del solaio','Freccia dopo la posa dei tramezzi','Frequenza propria'];
-const D={t:'lc',pt:'r',tpar:'ns',lN:5.8,lS:5,lW:4,lE:4.08,n:1,vL:'a',vR:'a',L:5,L2:5,L3:5,L4:5,L5:5,B:4,tr:'0.8',trc:1,trg:0.9,trh:2.7,cat:'A',q:2,cat2:'0',q2:0,prj:'',cmt:'',luo:'',dat:'',tav:'',sca:'50',skip:[],hl:20,s:4,i:50,b0:10,pw:40,pgl:25,cls:'C25/30',xc:'XC1',ov:{p:[],s:[]},st:'l',sh:20,ah:16,s2:5,lt:'n',rse:4,rs:5,rfc:20,rfy:'D',rlc:'2',rbn:2,rbd:14,rsu:'r',rcn:'b',rcd:10,rcf:8,rtk:5,rpr:8,rp1:25,rp2:50,rpu:'s',c:3.5,dr:0,cL:0,cR:0,pl:[],mwL:30,msL:'n',mwR:30,msR:'n',mw1:30,ms1:'n',mw2:30,ms2:'n',mwI:30,msI:'n',cdr:100,car:0,mat:'C24',wb:12,wh:22,wi:50,tv:3,cl:1,wt:'t',sc:5,ccl:'C25/30',cn:'p',cd:12,cp:100,cks:10,cfr:15,cs1:15,cs2:30,
+const D={t:'lc',pt:'r',tpar:'ns',lN:5.8,lS:5,lW:4,lE:4.08,n:1,vL:'a',vR:'a',L:5,L2:5,L3:5,L4:5,L5:5,B:4,tr:'0.8',trc:1,trg:0.9,trh:2.7,cat:'A',q:2,cat2:'0',q2:0,prj:'',cmt:'',luo:'',dat:'',tav:'',sca:'50',skip:[],hl:20,s:4,i:50,b0:10,pw:40,pgl:25,rbw:12,rbb:'2x12',rbs:'20',cls:'C25/30',xc:'XC1',ov:{p:[],s:[]},st:'l',sh:20,ah:16,s2:5,lt:'n',rse:4,rs:5,rfc:20,rfy:'D',rlc:'2',rbn:2,rbd:14,rsu:'r',rcn:'b',rcd:10,rcf:8,rtk:5,rpr:8,rp1:25,rp2:50,rpu:'s',c:3.5,dr:0,cL:0,cR:0,pl:[],mwL:30,msL:'n',mwR:30,msR:'n',mw1:30,ms1:'n',mw2:30,ms2:'n',mwI:30,msI:'n',cdr:100,car:0,mat:'C24',wb:12,wh:22,wi:50,tv:3,cl:1,wt:'t',sc:5,ccl:'C25/30',cn:'p',cd:12,cp:100,cks:10,cfr:15,cs1:15,cs2:30,
  lay:[LIB[0],LIB[3],LIB[7],LIB[5],LIB[13]].map(mkL)};
 const KEY='solai.v1';
 const lw=l=>l.s>0?l.s/100*l.g:(l.p||0);
@@ -1535,7 +1538,7 @@ function sane(){
  S.b0=Math.min(30,Math.max(6,+S.b0||10));S.pw=Math.min(80,Math.max(20,+S.pw||40));S.pgl=Math.min(50,Math.max(15,+S.pgl||25));S.i=S.b0+S.pw;
  S.skip=Array.isArray(S.skip)?S.skip.filter(k=>SKIP.includes(k)):[];
  if(S.pt!=='t')S.pt='r';if(S.tpar!=='eo')S.tpar='ns';for(const k of['lN','lS','lW','lE'])S[k]=Math.min(40,Math.max(.5,+S[k]||D[k]));
- for(const k of['prj','cmt','luo','dat','tav'])S[k]=String(S[k]||'').slice(0,120);S.sca=S.sca==='100'?'100':'50';
+ S.rbw=Math.min(40,Math.max(8,+S.rbw||12));if(!/^[1-3]x1[0246]$/.test(S.rbb))S.rbb='2x12';if(!/^(0|15|20|25)$/.test(String(S.rbs)))S.rbs='20';S.rbs=String(S.rbs);for(const k of['prj','cmt','luo','dat','tav'])S[k]=String(S[k]||'').slice(0,120);S.sca=S.sca==='100'?'100':'50';
  if(S.wt!=='c')S.wt='t';if(S.cn!=='e')S.cn='p';if(!CLS[S.ccl])S.ccl='C25/30';
  for(const[k,a,b]of[['sc',4,15],['cd',8,20],['cp',40,250],['cks',1,100],['cfr',1,100],['cs1',5,100],['cs2',5,200]])S[k]=Math.min(b,Math.max(a,+S[k]||D[k]));one();
  S.cdr=Math.min(300,Math.max(50,+S.cdr||100));S.car=Math.min(6,Math.max(0,+S.car||0));S.trg=Math.max(0,+S.trg||0.9);S.trh=Math.max(0,+S.trh||2.7);
@@ -1884,7 +1887,7 @@ function ferri(r){
   if(!rf)md.sg.filter(s=>s.k!=='s').forEach(s=>add(`${EL_()}, inferiori costruttive ${s.k==='cl'?'sbalzo sinistro':'sbalzo destro'}`,10,nt,s.L+.3,'diritta'));
   r.sups.forEach(s=>{const a=s.L?s.L.lt:.15,b=s.R?s.R.lt:.15,hk=!s.L?'l':!s.R?'r':'';add(`${EL_()}, superiori appoggio ${SL(s.j)}`,s.bn.d,Math.round(nt*s.bn.n),a+b+(hk?hv:0),hk?PG:'diritta',0,{fo:{t:'s',a,b,hk,hv},ov:{k:'s',i:s.j,a:s.bnA,b:s.bn}})});
   if(rf&&S.rcn==='b'){const g=cnGeo(),nc=nt*md.sg.reduce((a,s)=>a+cnPos(s.L,s.k!=='s').length,0);add(`Connettori cappa-travetti, inghisati per ${S.rcf} cm`,S.rcd,nc,g.L,'piegati a L, 1 per travetto per fila',0,{fo:{t:'L',a:g.a,b:g.b}})}
-  if(!rf&&P&&P.rom&&P.rom.length)add('Rompitratta, 1 sopra e 1 sotto',10,2*P.rom.length,S.B,'diritta')}
+  if(!rf&&P&&P.rom&&P.rom.length){const[rn,rd]=S.rbb.split('x').map(Number);add(`Rompitratta, ${rn} sopra e ${rn} sotto`,rd,2*rn*P.rom.length,S.B,'diritta');if(+S.rbs){const b=Math.max(.04,S.rbw/100-.06),hh=(S.hl+S.s)/100-.06,ps=+S.rbs/100;add('Rompitratta, staffe',8,(Math.ceil(S.B/ps)+1)*P.rom.length,2*(b+hh)+.2,`staffa chiusa ${f(b*100,0)}×${f(hh*100,0)} cm con ganci a 135°, passo ${S.rbs}`,0,{fo:{t:'st',b,h:hh}})}}}
  if(P&&P.W){const st=(nm,len,b,h,p)=>{const n=Math.ceil(len/p)+1,L=2*(b+h-.06)+.2;add(nm,8,n,L,`staffa chiusa ${f(b*100-6,0)}×${f(h*100-6,0)} cm con ganci a 135°, passo ${p*100}`,0,{fo:{t:'st',b:b-.06,h:h-.06}})};
   P.W.forEach(w=>{if(w.cord){add(`Cordolo muro ${w.id}, longitudinali`,w.cord.bars.d,w.cord.bars.n,w.len,'diritta (sovrapposizioni escluse)');st(`Cordolo muro ${w.id}, staffe`,w.len,w.cord.b,w.cord.h,.2)}
    if(w.brec){add(`Cordolo in breccia muro ${w.id}, longitudinali`,w.brec.bars.d,w.brec.bars.n,w.brec.L,'diritta');st(`Cordolo in breccia muro ${w.id}, staffe`,w.brec.L,w.brec.b,w.brec.h,.2)}
@@ -2126,7 +2129,7 @@ function pia(r){
  // impalcato
  const x0=r.md.Xs[0]-(r.md.cL||0),x1=r.md.Xs[P.n]+(r.md.cR||0);
  o+=RR(x0,P.t1/2,x1,P.B-P.t2/2,lc?'pbr':'pwd');
- if(lc){P.fas.forEach(([a,b])=>o+=RR(a,P.ya,b,P.yb,'cc'));P.rom.forEach(x=>o+=RR(x-.06,P.ya,x+.06,P.yb,'cc'));if(r.md.cL)o+=RR(x0,P.t1/2,x0+.15,P.B-P.t2/2,'cc');if(r.md.cR)o+=RR(x1-.15,P.t1/2,x1,P.B-P.t2/2,'cc');
+ if(lc){P.fas.forEach(([a,b])=>o+=RR(a,P.ya,b,P.yb,'cc'));P.rom.forEach(x=>o+=RR(x-S.rbw/200,P.ya,x+S.rbw/200,P.yb,'cc'));if(r.md.cL)o+=RR(x0,P.t1/2,x0+.15,P.B-P.t2/2,'cc');if(r.md.cR)o+=RR(x1-.15,P.t1/2,x1,P.B-P.t2/2,'cc');
   P.ys.forEach(y=>o+=`<line x1="${X(x0)}" y1="${Y(y)}" x2="${X(x1)}" y2="${Y(y)}" class="tj" style="stroke-width:${Math.max(1.2,S.b0/100*k)}"/>`)}
  else P.ys.forEach(y=>o+=RR(x0,y-S.wb/200,x1,y+S.wb/200,'wd'));
  // muri
@@ -2920,12 +2923,14 @@ function dxf(r,kp=1,tav=0){
    dvv(W+80,0,hl,String(hl),th);if(S.rse>0)dvv(W+80,hl,h-rs,String(S.rse*10),th);dvv(W+80,h-rs,h,String(rs),th)}
   else{dvv(W+80,0,hl,String(hl),th);dvv(W+80,hl,h,String(s),th)}dvv(W+220,0,h,String(h),th);
   dh(cs[0],cs[1],-Hb-140,`interasse ${I}`,th);tx(cs[0],-Hb-70,th,`${bs(r.bpG)} inf. / ${bs(r.bnG)} sup. ${PTX()}`,1);
-  if(tav&&S.lt!=='r'&&r.P&&r.P.rom&&r.P.rom.length){const Fr=ferri(r),jr=Fr?Fr.R.findIndex(q=>/^Rompitratta/.test(q.el)):-1,xr=W+2150,br=120,lp=300,xc=xr+lp+br/2,xe=xr+2*lp+br;
+  if(tav&&S.lt!=='r'&&r.P&&r.P.rom&&r.P.rom.length){const Fr=ferri(r),jr=Fr?Fr.R.findIndex(q=>/^Rompitratta/.test(q.el)):-1,xr=W+2150,br=S.rbw*10,lp=300,xc=xr+lp+br/2,xe=xr+2*lp+br,[rn,rd]=S.rbb.split('x').map(Number),cv=S.c*10,yt=h-cv,xb=k=>rn<2?xc:xr+lp+cv+(br-2*cv)*k/(rn-1);
    tx(xr,h+Ha+140,45,`SEZIONE SUL ROMPITRATTA${jr<0?'':` - pos. ${jr+1}`}`);
    for(const x of[xr,xr+lp+br]){rc(x,0,lp,hl,'LATERIZIO');if(S.st==='l')for(let k=1;k<3;k++)ln(x,hl*k/3,x+lp,hl*k/3,'LATERIZIO')}
-   rc(xr+lp,0,br,hl,'CLS');rc(xr,hl,xe-xr,s,'CLS');ci(xc,S.c*10,9);ci(xc,hl+s*.4,9);
-   ln(xc,S.c*10,xe+60,S.c*10,'QUOTE');tx(xe+80,S.c*10-th/2,th,'1%%c10 inferiore');ln(xc,hl+s*.4,xe+60,hl+s*.4,'QUOTE');tx(xe+80,hl+s*.4-th/2,th,'1%%c10 superiore');
-   dh(xr+lp,xr+lp+br,-140,String(br),th);tx(xc,-70,th,`rompitratta ${br/10}x${f(h/10,0)} cm, L = ${f(S.B*100,0)} cm`,1)}
+   rc(xr+lp,0,br,hl,'CLS');rc(xr,hl,xe-xr,s,'CLS');for(let k=0;k<rn;k++){ci(xb(k),cv,rd/2+2);ci(xb(k),yt,rd/2+2)}
+   if(+S.rbs)rc(xr+lp+cv-rd/2-8,cv-rd/2-8,br-2*cv+rd+16,yt-cv+rd+16,'ARMATURA');
+   ln(xb(rn-1),cv,xe+60,cv,'QUOTE');tx(xe+80,cv-th/2,th,`${rn}%%c${rd} inferiori`);ln(xb(rn-1),yt,xe+60,yt,'QUOTE');tx(xe+80,yt-th/2,th,`${rn}%%c${rd} superiori`);
+   if(+S.rbs){ln(xr+lp+br-cv+rd/2+8,h/2,xe+60,h/2,'QUOTE');tx(xe+80,h/2-th/2,th,`staffe %%c8/${S.rbs}`)}
+   dh(xr+lp,xr+lp+br,-140,String(br),th);tx(xc,-70,th,`rompitratta ${f(br/10,0)}x${f(h/10,0)} cm, L = ${f(S.B*100,0)} cm`,1)}
  }else{
   const b=S.wb*10,hh=S.wh*10,t=S.tv*10,cc=S.wt==='c',sc=cc?S.sc*10:0;I=S.wi*10;h=hh+t+sc;W=3*I;hl=hh;s=t;const cs=[.5,1.5,2.5].map(k=>k*I);
   tx(0,h+Ha+140,45,`SEZIONE TRASVERSALE - travi ${S.wb}x${S.wh} ${ML(S.mat,S.wb)} - quote in mm`);
@@ -2997,7 +3002,7 @@ function dxf(r,kp=1,tav=0){
   tx(0,Yp(PP.B+PP.t2/2)+te*3.2,te*1.2,`PIANTA DELLE CARPENTERIE - luci e larghezza tra gli assi dei muri - quote in m`);
   const x0=md.Xs[0]-(md.cL||0),x1=md.Xs[PP.n]+(md.cR||0);
   rr(x0,PP.t1/2,x1,PP.B-PP.t2/2,lc?'LATERIZIO':'LEGNO');
-  if(lc){PP.fas.forEach(([a,b])=>rr(a,PP.ya,b,PP.yb,'CLS'));PP.rom.forEach(x=>rr(x-.06,PP.ya,x+.06,PP.yb,'CLS'));if(S.lt!=='r'&&PP.rom.length){const Fr=ferri(r),jr=Fr?Fr.R.findIndex(q=>/^Rompitratta/.test(q.el)):-1;PP.rom.forEach(x=>{ln(X(x),Yp(0),X(x),Yp(PP.B),'ARMATURA');tx(X(x)+te*.5,Yp(PP.B*.3),te*.7,`${jr<0?'':`pos. ${jr+1} - `}rompitratta 1+1%%c10 L = ${f(S.B*100,0)}`,0,'ARMATURA')})}PP.ys.forEach(y=>rr(x0,y-S.b0/200,x1,y+S.b0/200,'TRAVETTI'))}
+  if(lc){PP.fas.forEach(([a,b])=>rr(a,PP.ya,b,PP.yb,'CLS'));PP.rom.forEach(x=>rr(x-S.rbw/200,PP.ya,x+S.rbw/200,PP.yb,'CLS'));if(S.lt!=='r'&&PP.rom.length){const Fr=ferri(r),jr=Fr?Fr.R.findIndex(q=>/^Rompitratta/.test(q.el)):-1;PP.rom.forEach(x=>{ln(X(x),Yp(0),X(x),Yp(PP.B),'ARMATURA');tx(X(x)+te*.5,Yp(PP.B*.3),te*.7,`${jr<0?'':`pos. ${jr+1} - `}rompitratta ${S.rbb.replace('x','%%c')} sup. + ${S.rbb.replace('x','%%c')} inf. L = ${f(S.B*100,0)}${+S.rbs?`, staffe %%c8/${S.rbs}`:''}`,0,'ARMATURA')})}PP.ys.forEach(y=>rr(x0,y-S.b0/200,x1,y+S.b0/200,'TRAVETTI'))}
   else PP.ys.forEach(y=>rr(x0,y-S.wb/200,x1,y+S.wb/200,'LEGNO'));
   PP.W.forEach(w=>{
    if(w.dir==='y'){rr(w.x-w.t/2,-PP.t1/2,w.x+w.t/2,PP.B+PP.t2/2,'MURI');tx(X(w.x),Yp(PP.B/2)-te/2,te,w.id,1);ci(X(w.x),Yp(PP.B/2),te*1.1,'TESTI')}
