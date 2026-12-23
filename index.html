@@ -2920,6 +2920,12 @@ function dxf(r,kp=1,tav=0){
    dvv(W+80,0,hl,String(hl),th);if(S.rse>0)dvv(W+80,hl,h-rs,String(S.rse*10),th);dvv(W+80,h-rs,h,String(rs),th)}
   else{dvv(W+80,0,hl,String(hl),th);dvv(W+80,hl,h,String(s),th)}dvv(W+220,0,h,String(h),th);
   dh(cs[0],cs[1],-Hb-140,`interasse ${I}`,th);tx(cs[0],-Hb-70,th,`${bs(r.bpG)} inf. / ${bs(r.bnG)} sup. ${PTX()}`,1);
+  if(tav&&S.lt!=='r'&&r.P&&r.P.rom&&r.P.rom.length){const Fr=ferri(r),jr=Fr?Fr.R.findIndex(q=>/^Rompitratta/.test(q.el)):-1,xr=W+2150,br=120,lp=300,xc=xr+lp+br/2,xe=xr+2*lp+br;
+   tx(xr,h+Ha+140,45,`SEZIONE SUL ROMPITRATTA${jr<0?'':` - pos. ${jr+1}`}`);
+   for(const x of[xr,xr+lp+br]){rc(x,0,lp,hl,'LATERIZIO');if(S.st==='l')for(let k=1;k<3;k++)ln(x,hl*k/3,x+lp,hl*k/3,'LATERIZIO')}
+   rc(xr+lp,0,br,hl,'CLS');rc(xr,hl,xe-xr,s,'CLS');ci(xc,S.c*10,9);ci(xc,hl+s*.4,9);
+   ln(xc,S.c*10,xe+60,S.c*10,'QUOTE');tx(xe+80,S.c*10-th/2,th,'1%%c10 inferiore');ln(xc,hl+s*.4,xe+60,hl+s*.4,'QUOTE');tx(xe+80,hl+s*.4-th/2,th,'1%%c10 superiore');
+   dh(xr+lp,xr+lp+br,-140,String(br),th);tx(xc,-70,th,`rompitratta ${br/10}x${f(h/10,0)} cm, L = ${f(S.B*100,0)} cm`,1)}
  }else{
   const b=S.wb*10,hh=S.wh*10,t=S.tv*10,cc=S.wt==='c',sc=cc?S.sc*10:0;I=S.wi*10;h=hh+t+sc;W=3*I;hl=hh;s=t;const cs=[.5,1.5,2.5].map(k=>k*I);
   tx(0,h+Ha+140,45,`SEZIONE TRASVERSALE - travi ${S.wb}x${S.wh} ${ML(S.mat,S.wb)} - quote in mm`);
@@ -2975,8 +2981,7 @@ function dxf(r,kp=1,tav=0){
    tx(0,ye,te,`ESTRATTI DEI FERRI - barre per ${S.st==='p'?'metro di soletta':'travetto'}, lunghezze in cm`);
    const y1=ye-te*3.2;r.sups.forEach((sp,j)=>{const x=mm(sp.x),a=sp.L?mm(sp.L.lt):150,b=sp.R?mm(sp.R.lt):150,hk=!sp.L||!sp.R,y=y1-(j%2)*te*2.4;ln(x-a,y,x+b,y,'ARMATURA');if(!sp.L)ln(x-a,y,x-a,y-hv,'ARMATURA');if(!sp.R)ln(x+b,y,x+b,y-hv,'ARMATURA');
     tx(x+(b-a)/2,y+te*.5,te*.8,`${ps(`${EL_()}, superiori appoggio ${SL(sp.j)}`)}${bs(sp.bn)} L = ${f((a+b+(hk?hv:0))/10,0)}${hk?` (${f((a+b)/10,0)} + ${f(hv/10,0)} piega)`:''}`,1)});
-   const y2=y1-te*2.4-hv-te*2.6;r.spans.forEach((sp,i)=>{const x0=mm(sp.x0)-150,x1=mm(sp.x0+sp.L)+150,y=y2-(i%2)*te*2.4;ln(x0,y,x1,y,'ARMATURA');tx((x0+x1)/2,y+te*.5,te*.8,`${ps(`${EL_()}, inferiori campata ${i+1}`)}${bs(sp.bp)} L = ${f((x1-x0)/10,0)}`,1)});
-   if(r.P&&r.P.rom&&r.P.rom.length){const y=y2-(r.spans.length>1?te*2.4:0)-te*2.6,jr=F?F.R.findIndex(q=>/^Rompitratta/.test(q.el)):-1;ln(0,y,mm(S.B),y,'ARMATURA');tx(mm(S.B)/2,y+te*.5,te*.8,`${jr<0?'':`pos. ${jr+1} - `}rompitratta: 1Ø10 sopra + 1Ø10 sotto L = ${f(S.B*100,0)}, trasversale ai travetti${r.P.rom.length>1?` (${r.P.rom.length} file)`:''}`,1)}}}
+   const y2=y1-te*2.4-hv-te*2.6;r.spans.forEach((sp,i)=>{const x0=mm(sp.x0)-150,x1=mm(sp.x0+sp.L)+150,y=y2-(i%2)*te*2.4;ln(x0,y,x1,y,'ARMATURA');tx((x0+x1)/2,y+te*.5,te*.8,`${ps(`${EL_()}, inferiori campata ${i+1}`)}${bs(sp.bp)} L = ${f((x1-x0)/10,0)}`,1)});}}
  const yT=yV-vM*vk-600;if(!tav){const pm=[['Progetto',S.prj],['Committente',S.cmt],['Luogo',S.luo]].filter(x=>x[1].trim()).map(([a,v])=>`${a}: ${v.trim()}`).join(' - ');if(pm)tx(0,yT-te*1.6,te,pm)}if(!tav)tx(0,yT,te,`Carico SLU ${f(r.qu)} kN/m2 - ${r.ok?'verifiche soddisfatte':'verifiche NON soddisfatte'} - predimensionamento NTC 2018`);
  // pianta delle carpenterie
  const PP=r.P;te*=kp;
